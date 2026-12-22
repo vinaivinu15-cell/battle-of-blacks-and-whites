@@ -22,7 +22,7 @@
     #hud-top {
       position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
       z-index: 10; display: flex; flex-direction: column; align-items: center;
-      gap: 6px; width: min(96vw, 640px); pointer-events: none;
+      gap: 6px; width: min(96vw, 720px); pointer-events: none;
     }
     h1 {
       font-size: clamp(0.95rem, 3.2vw, 1.25rem);
@@ -38,13 +38,16 @@
       background: var(--panel); color: var(--text);
       border: 1px solid rgba(255,255,255,0.16);
       padding: 6px 10px; border-radius: 6px;
-      cursor: pointer; font-weight: 600; font-size: 0.75rem;
+      cursor: pointer; font-weight: 600; font-size: 0.74rem;
       backdrop-filter: blur(6px);
     }
     button:active { transform: scale(0.96); }
     button.vip-active {
       background: linear-gradient(135deg, #b45309, #eab308);
       color: #111; border-color: #fde047;
+    }
+    button.rec-active {
+      background: #b91c1c; border-color: #fca5a5; color: #fff;
     }
     #status {
       background: var(--panel); padding: 5px 12px; border-radius: 99px;
@@ -54,7 +57,7 @@
 
     #log-box {
       position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
-      z-index: 10; width: min(94vw, 560px);
+      z-index: 10; width: min(94vw, 620px);
       background: var(--panel); border: 1px solid rgba(255,255,255,0.12);
       border-radius: 8px; padding: 6px 12px;
       font-size: 0.74rem; color: #cbd5e1;
@@ -88,23 +91,30 @@
       padding: 4px 12px; border-radius: 99px;
     }
 
-    #vip-modal {
+    .modal-backdrop {
       position: fixed; inset: 0; z-index: 40;
       background: rgba(0,0,0,0.82); display: none;
       align-items: center; justify-content: center; padding: 16px;
     }
-    #vip-modal.show { display: flex; }
+    .modal-backdrop.show { display: flex; }
     .modal-card {
       background: #141820; border: 1px solid var(--vip);
-      border-radius: 12px; padding: 20px; max-width: 380px; width: 100%;
+      border-radius: 12px; padding: 20px; max-width: 440px; width: 100%;
       text-align: center; box-shadow: 0 0 40px rgba(234,179,8,0.22);
     }
-    .modal-card h2 { color: var(--vip); font-size: 1.2rem; margin-bottom: 6px; letter-spacing: 1px; }
+    .modal-card h2 { color: var(--vip); font-size: 1.15rem; margin-bottom: 6px; letter-spacing: 1px; }
     .modal-card ul {
       text-align: left; font-size: 0.84rem; color: #e5e7eb;
       margin: 12px 0 14px 18px; line-height: 1.6;
     }
     .price-row { font-size: 0.96rem; font-weight: 800; color: #fde047; margin-bottom: 14px; }
+    textarea {
+      width: 100%; height: 140px; margin: 10px 0; padding: 10px;
+      background: #0c0f15; color: #e5e7eb; border: 1px solid #334155;
+      border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem; resize: vertical;
+    }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   </style>
 
   <script type="importmap">
@@ -126,6 +136,8 @@
       <button id="biome-btn">Biome: Colosseum Dust</button>
       <button id="sound-btn">Sound: ON</button>
       <button id="cam-btn">Reset Cam</button>
+      <button id="pgn-btn">PGN / Code</button>
+      <button id="rec-btn">Rec 9:16</button>
       <button id="vip-info-btn">VIP Pass</button>
       <button id="reset-btn">New Match</button>
     </div>
@@ -144,7 +156,7 @@
 
   <div id="log-box"><strong>Battle Log:</strong> Ready. Drag board to rotate 360°.</div>
 
-  <div id="vip-modal">
+  <div id="vip-modal" class="modal-backdrop">
     <div class="modal-card">
       <h2>VIP CINEMA PASS</h2>
       <p style="font-size:0.84rem;color:#cbd5e1;">Own the Battlefield. Direct Every Checkmate.</p>
@@ -152,12 +164,26 @@
         <li>Full King-Lane March-In Intro</li>
         <li>Player-Side 3D Camera-Zoom Kill Cams &amp; Sparks</li>
         <li>Bloodied Army Checkmate Salute</li>
-        <li>9:16 Reels, Shorts &amp; TikTok Export</li>
+        <li>9:16 Reels, Shorts &amp; TikTok Clip Export</li>
       </ul>
       <div class="price-row">₹149/mo (India) · $6.99/mo (Global)</div>
-      <div style="display:flex;gap:8px;justify-content:center;">
+      <div class="modal-actions">
         <button class="vip-active" id="modal-enable-btn">Test VIP Now</button>
         <button id="modal-close-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pgn-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2>PGN &amp; MATCH CODE</h2>
+      <p id="pgn-hint" style="font-size:0.78rem;color:#94a3b8;">Copy PGN or paste a BBW match code to load.</p>
+      <textarea id="pgn-area" spellcheck="false"></textarea>
+      <div class="modal-actions">
+        <button id="pgn-copy-btn">Copy PGN</button>
+        <button id="code-copy-btn">Copy Match Code</button>
+        <button class="vip-active" id="code-load-btn">Load Match Code</button>
+        <button id="pgn-close-btn">Close</button>
       </div>
     </div>
   </div>
@@ -171,67 +197,38 @@
       B: 'Cultist Bishop', Q: 'Sovereign Queen', K: 'Warlord King'
     };
     const PIECE_VALUE = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+    const FILES = ['a','b','c','d','e','f','g','h'];
 
     const PST = {
       P: [
-        [0,0,0,0,0,0,0,0],
-        [50,50,50,50,50,50,50,50],
-        [10,10,20,30,30,20,10,10],
-        [5,5,10,25,25,10,5,5],
-        [0,0,0,20,20,0,0,0],
-        [5,-5,-10,0,0,-10,-5,5],
-        [5,10,10,-20,-20,10,10,5],
-        [0,0,0,0,0,0,0,0]
+        [0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],
+        [5,5,10,25,25,10,5,5],[0,0,0,20,20,0,0,0],[5,-5,-10,0,0,-10,-5,5],
+        [5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]
       ],
       N: [
-        [-50,-40,-30,-30,-30,-30,-40,-50],
-        [-40,-20,0,0,0,0,-20,-40],
-        [-30,0,10,15,15,10,0,-30],
-        [-30,5,15,20,20,15,5,-30],
-        [-30,0,15,20,20,15,0,-30],
-        [-30,5,10,15,15,10,5,-30],
-        [-40,-20,0,5,5,0,-20,-40],
-        [-50,-40,-30,-30,-30,-30,-40,-50]
+        [-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],
+        [-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],
+        [-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]
       ],
       B: [
-        [-20,-10,-10,-10,-10,-10,-10,-20],
-        [-10,0,0,0,0,0,0,-10],
-        [-10,0,5,10,10,5,0,-10],
-        [-10,5,5,10,10,5,5,-10],
-        [-10,0,10,10,10,10,0,-10],
-        [-10,10,10,10,10,10,10,-10],
-        [-10,5,0,0,0,0,5,-10],
-        [-20,-10,-10,-10,-10,-10,-10,-20]
+        [-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],
+        [-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],
+        [-10,5,0,0,0,0,5,-10],[-20,-10,-10,-10,-10,-10,-10,-20]
       ],
       R: [
-        [0,0,0,0,0,0,0,0],
-        [5,10,10,10,10,10,10,5],
-        [-5,0,0,0,0,0,0,-5],
-        [-5,0,0,0,0,0,0,-5],
-        [-5,0,0,0,0,0,0,-5],
-        [-5,0,0,0,0,0,0,-5],
-        [-5,0,0,0,0,0,0,-5],
-        [0,0,0,5,5,0,0,0]
+        [0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],
+        [-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],
+        [-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]
       ],
       Q: [
-        [-20,-10,-10,-5,-5,-10,-10,-20],
-        [-10,0,0,0,0,0,0,-10],
-        [-10,0,5,5,5,5,0,-10],
-        [-5,0,5,5,5,5,0,-5],
-        [0,0,5,5,5,5,0,-5],
-        [-10,5,5,5,5,5,0,-10],
-        [-10,0,5,0,0,0,0,-10],
-        [-20,-10,-10,-5,-5,-10,-10,-20]
+        [-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],
+        [-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],
+        [-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]
       ],
       K: [
-        [-30,-40,-40,-50,-50,-40,-40,-30],
-        [-30,-40,-40,-50,-50,-40,-40,-30],
-        [-30,-40,-40,-50,-50,-40,-40,-30],
-        [-30,-40,-40,-50,-50,-40,-40,-30],
-        [-20,-30,-30,-40,-40,-30,-30,-20],
-        [-10,-20,-20,-20,-20,-20,-20,-10],
-        [20,20,0,0,0,0,20,20],
-        [20,30,10,0,0,10,30,20]
+        [-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],
+        [-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],
+        [20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]
       ]
     };
 
@@ -247,8 +244,10 @@
     let soundOn = true;
     let turn = 'w';
     let gameOver = false;
+    let resultTag = '*';
     let selected = null;
     let legalMoves = [];
+    let moveHistory = [];
     let logs = [];
     let audioCtx = null;
     let isKillCamActive = false;
@@ -256,7 +255,7 @@
     let gameState = {
       board: [],
       castling: { wK: true, wQ: true, bK: true, bQ: true },
-      enPassant: null // [r, c] target square for en passant capture
+      enPassant: null
     };
 
     // --- Three.js Scene ---
@@ -269,7 +268,7 @@
     const defaultCamPos = new THREE.Vector3(0, 9.2, 9.8);
     camera.position.copy(defaultCamPos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -449,18 +448,15 @@
     }
 
     function isSquareAttacked(board, r, c, byColor) {
-      // Pawns
       const pawnDir = byColor === 'w' ? -1 : 1;
       for (const dc of [-1, 1]) {
         const pr = r - pawnDir, pc = c + dc;
         if (inBounds(pr, pc) && board[pr][pc]?.color === byColor && board[pr][pc]?.type === 'P') return true;
       }
-      // Knights
       for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
         const nr = r + dr, nc = c + dc;
         if (inBounds(nr, nc) && board[nr][nc]?.color === byColor && board[nr][nc]?.type === 'N') return true;
       }
-      // Orthogonal (R, Q)
       for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
         let nr = r + dr, nc = c + dc;
         while (inBounds(nr, nc)) {
@@ -472,7 +468,6 @@
           nr += dr; nc += dc;
         }
       }
-      // Diagonal (B, Q)
       for (const [dr, dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
         let nr = r + dr, nc = c + dc;
         while (inBounds(nr, nc)) {
@@ -484,7 +479,6 @@
           nr += dr; nc += dc;
         }
       }
-      // King
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
         if (!dr && !dc) continue;
         const nr = r + dr, nc = c + dc;
@@ -554,7 +548,6 @@
             moves.push({ fr: r, fc: c, tr: nr, tc: nc });
           }
         }
-        // Castling
         const homeRow = p.color === 'w' ? 7 : 0;
         if (r === homeRow && c === 4 && !isSquareAttacked(st.board, r, c, enemy)) {
           if (st.castling[p.color + 'K'] && !st.board[r][5] && !st.board[r][6] && st.board[r][7]?.type === 'R' &&
@@ -584,12 +577,8 @@
         captured = next.board[capRow][move.tc] ? { ...next.board[capRow][move.tc] } : null;
         next.board[capRow][move.tc] = null;
       }
-      if (move.doublePush) {
-        next.enPassant = [(move.fr + move.tr) / 2, move.fc];
-      }
-      if (move.promo) {
-        next.board[move.tr][move.tc].type = move.promo;
-      }
+      if (move.doublePush) next.enPassant = [(move.fr + move.tr) / 2, move.fc];
+      if (move.promo) next.board[move.tr][move.tc].type = move.promo;
       if (move.castle === 'K') {
         const row = move.fr;
         next.board[row][5] = next.board[row][7];
@@ -600,7 +589,6 @@
         next.board[row][0] = null;
       }
 
-      // Update castling rights
       if (piece.type === 'K') {
         next.castling[piece.color + 'K'] = false;
         next.castling[piece.color + 'Q'] = false;
@@ -631,15 +619,13 @@
       return legal;
     }
 
-    // --- Smarter AI (Alpha-Beta Minimax, depth 3) ---
     function evaluateBoard(board) {
       let score = 0;
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const p = board[r][c];
         if (!p) continue;
         const tableR = p.color === 'w' ? r : 7 - r;
-        const pstBonus = PST[p.type]?.[tableR]?.[c] || 0;
-        const val = PIECE_VALUE[p.type] + pstBonus;
+        const val = PIECE_VALUE[p.type] + (PST[p.type]?.[tableR]?.[c] || 0);
         score += p.color === 'b' ? val : -val;
       }
       return score;
@@ -650,24 +636,17 @@
       const moves = getLegalMovesForColor(st, color);
       if (moves.length === 0) {
         if (isInCheck(st.board, color)) return maximizing ? -99999 - depth : 99999 + depth;
-        return 0; // stalemate
+        return 0;
       }
       if (depth === 0) return evaluateBoard(st.board);
-
-      // Order captures first for better pruning
-      moves.sort((a, b) => {
-        const capA = st.board[a.tr][a.tc] ? PIECE_VALUE[st.board[a.tr][a.tc].type] : 0;
-        const capB = st.board[b.tr][b.tc] ? PIECE_VALUE[st.board[b.tr][b.tc].type] : 0;
-        return capB - capA;
-      });
-
+      moves.sort((a, b) => (st.board[b.tr][b.tc] ? PIECE_VALUE[st.board[b.tr][b.tc].type] : 0) -
+                           (st.board[a.tr][a.tc] ? PIECE_VALUE[st.board[a.tr][a.tc].type] : 0));
       if (maximizing) {
         let best = -Infinity;
         for (const m of moves) {
           const { state: next } = applyMove(st, m);
-          const val = alphaBeta(next, depth - 1, alpha, beta, false);
-          if (val > best) best = val;
-          if (best > alpha) alpha = best;
+          best = Math.max(best, alphaBeta(next, depth - 1, alpha, beta, false));
+          alpha = Math.max(alpha, best);
           if (beta <= alpha) break;
         }
         return best;
@@ -675,9 +654,8 @@
         let best = Infinity;
         for (const m of moves) {
           const { state: next } = applyMove(st, m);
-          const val = alphaBeta(next, depth - 1, alpha, beta, true);
-          if (val < best) best = val;
-          if (best < beta) beta = best;
+          best = Math.min(best, alphaBeta(next, depth - 1, alpha, beta, true));
+          beta = Math.min(beta, best);
           if (beta <= alpha) break;
         }
         return best;
@@ -687,19 +665,220 @@
     function pickBestAIMove(st) {
       const moves = getLegalMovesForColor(st, 'b');
       if (!moves.length) return null;
-      moves.sort((a, b) => {
-        const capA = st.board[a.tr][a.tc] ? PIECE_VALUE[st.board[a.tr][a.tc].type] : 0;
-        const capB = st.board[b.tr][b.tc] ? PIECE_VALUE[st.board[b.tr][b.tc].type] : 0;
-        return capB - capA;
-      });
-      let bestMove = moves[0];
-      let bestScore = -Infinity;
+      moves.sort((a, b) => (st.board[b.tr][b.tc] ? PIECE_VALUE[st.board[b.tr][b.tc].type] : 0) -
+                           (st.board[a.tr][a.tc] ? PIECE_VALUE[st.board[a.tr][a.tc].type] : 0));
+      let bestMove = moves[0], bestScore = -Infinity;
       for (const m of moves) {
         const { state: next } = applyMove(st, m);
-        const score = alphaBeta(next, 2, -Infinity, Infinity, false) + (Math.random() * 8);
+        const score = alphaBeta(next, 2, -Infinity, Infinity, false) + Math.random() * 8;
         if (score > bestScore) { bestScore = score; bestMove = m; }
       }
       return bestMove;
+    }
+
+    // --- PGN & Match Code ---
+    function toSAN(prevSt, move, captured, nextSt, isMate, isCheck) {
+      if (move.castle === 'K') return 'O-O' + (isMate ? '#' : isCheck ? '+' : '');
+      if (move.castle === 'Q') return 'O-O-O' + (isMate ? '#' : isCheck ? '+' : '');
+      const piece = prevSt.board[move.fr][move.fc];
+      const dest = FILES[move.tc] + (8 - move.tr);
+      let san = '';
+      if (piece.type === 'P') {
+        if (captured || move.enPassant) san += FILES[move.fc] + 'x';
+        san += dest;
+        if (move.promo) san += '=' + move.promo;
+      } else {
+        san += piece.type;
+        const peers = getLegalMovesForColor(prevSt, piece.color).filter(
+          m => m.tr === move.tr && m.tc === move.tc &&
+               prevSt.board[m.fr][m.fc]?.type === piece.type &&
+               !(m.fr === move.fr && m.fc === move.fc)
+        );
+        if (peers.length) {
+          const sameFile = peers.some(m => m.fc === move.fc);
+          const sameRank = peers.some(m => m.fr === move.fr);
+          if (!sameFile) san += FILES[move.fc];
+          else if (!sameRank) san += (8 - move.fr);
+          else san += FILES[move.fc] + (8 - move.fr);
+        }
+        if (captured) san += 'x';
+        san += dest;
+      }
+      if (isMate) san += '#';
+      else if (isCheck) san += '+';
+      return san;
+    }
+
+    function buildPGN() {
+      const lines = [
+        '[Event "BATTLE OF BLACKS & WHITES"]',
+        '[Site "GitHub Pages"]',
+        '[White "Player"]',
+        '[Black "BBW Engine"]',
+        `[Result "${resultTag}"]`,
+        ''
+      ];
+      let body = '';
+      for (let i = 0; i < moveHistory.length; i += 2) {
+        const num = (i / 2) + 1;
+        body += `${num}. ${moveHistory[i]}`;
+        if (moveHistory[i + 1]) body += ` ${moveHistory[i + 1]}`;
+        body += ' ';
+      }
+      lines.push((body.trim() || resultTag) + (resultTag !== '*' && moveHistory.length ? ` ${resultTag}` : ''));
+      return lines.join('\n');
+    }
+
+    function buildMatchCode() {
+      const payload = {
+        v: 1,
+        turn,
+        biome: BIOMES[biomeIdx].name,
+        castling: gameState.castling,
+        enPassant: gameState.enPassant,
+        board: gameState.board.map(r => r.map(p => (p ? p.color + p.type : '.')).join('')).join('/'),
+        moves: moveHistory
+      };
+      return 'BBW1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    }
+
+    function loadMatchCode(raw) {
+      const clean = raw.trim();
+      if (!clean.startsWith('BBW1:')) throw new Error('Code must start with BBW1:');
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(clean.slice(5)))));
+      const rows = parsed.board.split('/');
+      if (rows.length !== 8) throw new Error('Invalid board rows');
+      const nextBoard = rows.map(row => {
+        if (row.length !== 16) throw new Error('Invalid board columns');
+        const out = [];
+        for (let i = 0; i < 16; i += 2) {
+          out.push(row[i] === '.' ? null : { color: row[i], type: row[i + 1] });
+        }
+        return out;
+      });
+      gameState = {
+        board: nextBoard,
+        castling: {
+          wK: !!parsed.castling?.wK, wQ: !!parsed.castling?.wQ,
+          bK: !!parsed.castling?.bK, bQ: !!parsed.castling?.bQ
+        },
+        enPassant: Array.isArray(parsed.enPassant) ? parsed.enPassant : null
+      };
+      turn = parsed.turn === 'b' ? 'b' : 'w';
+      moveHistory = Array.isArray(parsed.moves) ? parsed.moves.slice() : [];
+      gameOver = false;
+      resultTag = '*';
+      selected = null;
+      legalMoves = [];
+      clearHints();
+      selectRing.visible = false;
+      rebuildPieces();
+      addLog(`Loaded match code (${moveHistory.length} plies)`);
+      setStatus(turn === 'w' ? 'Match loaded — Your turn (White)' : 'Match loaded — AI (Black) thinking...');
+      if (turn === 'b') {
+        setTimeout(() => {
+          const aiM = pickBestAIMove(gameState);
+          if (aiM) commitMove(aiM);
+        }, 450);
+      }
+    }
+
+    // --- VIP 9:16 Replay Recorder ---
+    let recorder = null;
+    let recChunks = [];
+    let recCanvas = null;
+    let recRaf = null;
+    let recTimer = null;
+
+    function pickRecorderMime() {
+      if (typeof MediaRecorder === 'undefined') return '';
+      const candidates = [
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+        'video/mp4'
+      ];
+      for (const m of candidates) {
+        if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return '';
+    }
+
+    function stopRecording() {
+      if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+      if (recRaf) { cancelAnimationFrame(recRaf); recRaf = null; }
+      if (recorder && recorder.state !== 'inactive') {
+        try { recorder.stop(); } catch (_) {}
+      }
+      const btn = document.getElementById('rec-btn');
+      btn.textContent = 'Rec 9:16';
+      btn.classList.remove('rec-active');
+    }
+
+    function startRecording() {
+      if (!isVIP) {
+        document.getElementById('vip-modal').classList.add('show');
+        return;
+      }
+      if (recorder && recorder.state === 'recording') {
+        stopRecording();
+        return;
+      }
+      if (typeof MediaRecorder === 'undefined' || typeof renderer.domElement.captureStream !== 'function') {
+        setStatus('9:16 recording is not supported in this browser.');
+        return;
+      }
+
+      recCanvas = document.createElement('canvas');
+      recCanvas.width = 720;
+      recCanvas.height = 1280;
+      const ctx = recCanvas.getContext('2d');
+
+      const drawFrame = () => {
+        ctx.fillStyle = '#07090d';
+        ctx.fillRect(0, 0, 720, 1280);
+        const src = renderer.domElement;
+        const scale = Math.min(720 / src.width, 1280 / src.height);
+        const dw = src.width * scale;
+        const dh = src.height * scale;
+        ctx.drawImage(src, (720 - dw) / 2, (1280 - dh) / 2, dw, dh);
+        ctx.fillStyle = 'rgba(234,179,8,0.9)';
+        ctx.font = '700 22px system-ui, sans-serif';
+        ctx.fillText('BATTLE OF BLACKS & WHITES • VIP 9:16', 32, 64);
+        recRaf = requestAnimationFrame(drawFrame);
+      };
+      drawFrame();
+
+      const stream = recCanvas.captureStream(30);
+      const mime = pickRecorderMime();
+      recChunks = [];
+      try {
+        recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        recorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+        recorder.onstop = () => {
+          const usedMime = recorder.mimeType || mime || 'video/webm';
+          const ext = usedMime.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(recChunks, { type: usedMime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bbw-9x16-replay.${ext}`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          setStatus(`Saved 9:16 replay (${ext.toUpperCase()})`);
+        };
+        recorder.start(250);
+      } catch (err) {
+        stopRecording();
+        setStatus('Could not start 9:16 recorder on this device.');
+        return;
+      }
+
+      const btn = document.getElementById('rec-btn');
+      btn.textContent = 'Stop 9:16';
+      btn.classList.add('rec-active');
+      setStatus('Recording 9:16 VIP clip (auto-stops at 20s)...');
+      recTimer = setTimeout(stopRecording, 20000);
     }
 
     // --- Visuals & Kill Cam ---
@@ -812,6 +991,7 @@
     }
 
     function commitMove(move) {
+      const prevSt = cloneState(gameState);
       const attacker = { ...gameState.board[move.fr][move.fc] };
       const { state: next, captured } = applyMove(gameState, move);
       gameState = next;
@@ -825,7 +1005,9 @@
       const nextColor = attacker.color === 'w' ? 'b' : 'w';
       const nextMoves = getLegalMovesForColor(gameState, nextColor);
       const inCheck = isInCheck(gameState.board, nextColor);
+      const isMate = nextMoves.length === 0 && inCheck;
 
+      moveHistory.push(toSAN(prevSt, move, captured, gameState, isMate, inCheck));
       turn = nextColor;
       rebuildPieces();
 
@@ -841,10 +1023,12 @@
 
       if (nextMoves.length === 0) {
         gameOver = true;
-        if (inCheck) {
+        if (isMate) {
+          resultTag = attacker.color === 'w' ? '1-0' : '0-1';
           playTone('mate');
           setStatus(attacker.color === 'w' ? 'CHECKMATE! You Win!' : 'CHECKMATE! AI Wins — Army Salute!');
         } else {
+          resultTag = '1/2-1/2';
           setStatus('STALEMATE — Draw by FIDE rules.');
         }
         return;
@@ -866,6 +1050,7 @@
     }
 
     function initBoard() {
+      stopRecording();
       const back = ['R','N','B','Q','K','B','N','R'];
       const board = Array.from({ length: 8 }, () => Array(8).fill(null));
       for (let c = 0; c < 8; c++) {
@@ -879,13 +1064,13 @@
         castling: { wK: true, wQ: true, bK: true, bQ: true },
         enPassant: null
       };
-      turn = 'w'; selected = null; legalMoves = []; gameOver = false; logs = [];
+      turn = 'w'; selected = null; legalMoves = []; moveHistory = []; logs = [];
+      gameOver = false; resultTag = '*';
       clearHints(); selectRing.visible = false; checkRing.visible = false; rebuildPieces();
-      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> FIDE rules active (castling, en passant, checkmate).';
+      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> FIDE rules + PGN + 9:16 VIP replay ready.';
       setStatus(isVIP ? 'VIP Cinema Active! Your turn (White).' : 'Your turn (White) — Tap a piece to move');
     }
 
-    // Raycasting Tap / Click
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
@@ -919,9 +1104,10 @@
 
     document.getElementById('tier-btn').onclick = e => {
       isVIP = !isVIP;
+      if (!isVIP) stopRecording();
       e.target.textContent = isVIP ? 'Tier: VIP CINEMA (Active)' : 'Tier: FREE (Click for VIP)';
       e.target.classList.toggle('vip-active', isVIP);
-      setStatus(isVIP ? 'VIP Mode ON: All captures trigger 3D Kill Cam' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
+      setStatus(isVIP ? 'VIP Mode ON: Kill Cams & 9:16 Recorder ready' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
     };
     document.getElementById('biome-btn').onclick = e => {
       biomeIdx = (biomeIdx + 1) % BIOMES.length;
@@ -940,6 +1126,7 @@
       camLookTarget = new THREE.Vector3(0, 0, 0);
       setTimeout(() => { camLerpTarget = null; camLookTarget = null; }, 750);
     };
+    document.getElementById('rec-btn').onclick = startRecording;
     document.getElementById('vip-info-btn').onclick = () => document.getElementById('vip-modal').classList.add('show');
     document.getElementById('modal-close-btn').onclick = () => document.getElementById('vip-modal').classList.remove('show');
     document.getElementById('modal-enable-btn').onclick = () => {
@@ -948,8 +1135,39 @@
       t.textContent = 'Tier: VIP CINEMA (Active)';
       t.classList.add('vip-active');
       document.getElementById('vip-modal').classList.remove('show');
-      setStatus('VIP Mode ON: All captures trigger 3D Kill Cam');
+      setStatus('VIP Mode ON: Kill Cams & 9:16 Recorder ready');
     };
+
+    const pgnModal = document.getElementById('pgn-modal');
+    const pgnArea = document.getElementById('pgn-area');
+    const pgnHint = document.getElementById('pgn-hint');
+    document.getElementById('pgn-btn').onclick = () => {
+      pgnArea.value = buildPGN();
+      pgnHint.textContent = 'PGN loaded. Copy PGN, copy a BBW1: match code, or paste a match code and click Load.';
+      pgnModal.classList.add('show');
+    };
+    document.getElementById('pgn-close-btn').onclick = () => pgnModal.classList.remove('show');
+    document.getElementById('pgn-copy-btn').onclick = async () => {
+      const text = buildPGN();
+      pgnArea.value = text;
+      try { await navigator.clipboard.writeText(text); pgnHint.textContent = 'PGN copied to clipboard.'; }
+      catch (_) { pgnHint.textContent = 'Select and copy the PGN above.'; }
+    };
+    document.getElementById('code-copy-btn').onclick = async () => {
+      const code = buildMatchCode();
+      pgnArea.value = code;
+      try { await navigator.clipboard.writeText(code); pgnHint.textContent = 'Match code copied.'; }
+      catch (_) { pgnHint.textContent = 'Match code placed in box above.'; }
+    };
+    document.getElementById('code-load-btn').onclick = () => {
+      try {
+        loadMatchCode(pgnArea.value);
+        pgnModal.classList.remove('show');
+      } catch (err) {
+        pgnHint.textContent = 'Invalid code: ' + err.message;
+      }
+    };
+
     document.getElementById('reset-btn').onclick = initBoard;
 
     window.addEventListener('resize', () => {
