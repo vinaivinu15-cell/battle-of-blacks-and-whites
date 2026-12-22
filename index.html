@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BATTLE OF BLACKS &amp; WHITES — 3D LIVING CHESS</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #1a1e26;
+      --light-tile: #c9c3b8;
+      --dark-tile: #2c313c;
+      --accent: #d97706;
+      --vip: #eab308;
+      --danger: #dc2626;
+      --text: #f3f4f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    h1 { font-size: 1.25rem; letter-spacing: 0.6px; margin-bottom: 6px; text-align: center; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid #374151;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    button.vip-active {
+      background: linear-gradient(135deg, #b45309, #eab308);
+      color: #111;
+      border-color: #fde047;
+    }
+    .status {
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      padding: 6px 12px;
+      background: var(--panel);
+      border-radius: 6px;
+      border-left: 3px solid var(--accent);
+      min-width: 280px;
+      text-align: center;
+    }
+    #board-wrap {
+      position: relative;
+      width: min(92vw, 480px);
+      height: min(92vw, 480px);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+      border: 3px solid #3f3f46;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+    .sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 7vw, 44px);
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+    .light { background: var(--light-tile); color: #1f2937; }
+    .dark { background: var(--dark-tile); color: #f9fafb; }
+    .selected { outline: 3px solid var(--vip); outline-offset: -3px; }
+    .hint::after {
+      content: "";
+      width: 24%;
+      height: 24%;
+      background: rgba(217, 119, 6, 0.8);
+      border-radius: 50%;
+      position: absolute;
+    }
+    .capture-hint { outline: 3px solid var(--danger); outline-offset: -3px; }
+    #cinema-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(20,20,25,0.45), rgba(0,0,0,0.92));
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    #cinema-overlay.show { display: flex; }
+    #cinema-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--vip);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    #cinema-sub { font-size: 0.9rem; color: #e5e7eb; margin-bottom: 12px; }
+    .badge {
+      font-size: 0.75rem;
+      background: rgba(234,179,8,0.2);
+      border: 1px solid var(--vip);
+      color: var(--vip);
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+    .legend {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: #9ca3af;
+      max-width: 480px;
+      text-align: center;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <h1>BATTLE OF BLACKS &amp; WHITES</h1>
+  <div class="controls">
+    <button id="tier-btn">Tier: FREE (Click for VIP)</button>
+    <button id="biome-btn">Biome: Colosseum Dust</button>
+    <button id="reset-btn">New Match</button>
+  </div>
+  <div class="status" id="status">Your turn (White) — Select a piece to move</div>
+
+  <div id="board-wrap">
+    <div id="board"></div>
+    <div id="cinema-overlay">
+      <div id="cinema-title">KILL CAM</div>
+      <div id="cinema-sub"></div>
+      <div class="badge" id="cinema-badge"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <strong>Funnel Test:</strong> On <b>FREE</b>, your captures are fast tactical moves—but when the <b>AI</b> captures your piece, it triggers the slow-mo Kill Cam teaser. Switch to <b>VIP</b> (₹149/mo India · $6.99/mo Global) to unlock player-side Kill Cams &amp; recording.
+  </div>
+
+  <script>
+    const SYMBOLS = {
+      w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' },
+      b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' }
+    };
+    const ARCHETYPE = {
+      P: 'Rogue Pawn', N: 'Mounted Knight', R: 'Stone Golem Rook',
+      B: 'Cultist Bishop', Q: 'Sovereign Queen', K: 'Warlord King'
+    };
+
+    let board = [];
+    let selected = null;
+    let legalMoves = [];
+    let turn = 'w';
+    let isVIP = false;
+    let gameOver = false;
+    let biomeIdx = 0;
+
+    const BIOMES = [
+      { name: 'Colosseum Dust', light: '#c9c3b8', dark: '#2c313c' },
+      { name: 'Frost Siege', light: '#cfd8dc', dark: '#1f2933' },
+      { name: 'Dark Citadel Embers', light: '#b8a99a', dark: '#241b1b' },
+      { name: 'Mud Trench', light: '#a89f91', dark: '#2a2620' }
+    ];
+
+    function initBoard() {
+      const back = ['R','N','B','Q','K','B','N','R'];
+      board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let c = 0; c < 8; c++) {
+        board[0][c] = { color: 'b', type: back[c] };
+        board[1][c] = { color: 'b', type: 'P' };
+        board[6][c] = { color: 'w', type: 'P' };
+        board[7][c] = { color: 'w', type: back[c] };
+      }
+      turn = 'w';
+      selected = null;
+      legalMoves = [];
+      gameOver = false;
+      setStatus(isVIP ? 'VIP March-In Complete! Your turn (White).' : 'Your turn (White) — Select a piece to move');
+      render();
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
+    function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+    function getMoves(r, c, b = board) {
+      const p = b[r][c];
+      if (!p) return [];
+      const moves = [];
+      const addSlide = (dr, dc) => {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          if (!b[nr][nc]) moves.push([nr, nc]);
+          else {
+            if (b[nr][nc].color !== p.color) moves.push([nr, nc]);
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      };
+
+      if (p.type === 'P') {
+        const dir = p.color === 'w' ? -1 : 1;
+        const startRow = p.color === 'w' ? 6 : 1;
+        if (inBounds(r + dir, c) && !b[r + dir][c]) {
+          moves.push([r + dir, c]);
+          if (r === startRow && !b[r + 2 * dir][c]) moves.push([r + 2 * dir, c]);
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + dir, nc = c + dc;
+          if (inBounds(nr, nc) && b[nr][nc] && b[nr][nc].color !== p.color) moves.push([nr, nc]);
+        }
+      } else if (p.type === 'N') {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color !== p.color)) moves.push([nr, nc]);
+        }
+      } else if (p.type === 'B') {
+        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
+      } else if (p.type === 'R') {
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
+      } else if (p.type === 'Q') {
+        [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
+      } else if (p.type === 'K') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color !== p.color)) moves.push([nr, nc]);
+          }
+        }
+      }
+      return moves;
+    }
+
+    function showKillCam(attacker, victim, isAITeaser) {
+      const ov = document.getElementById('cinema-overlay');
+      const title = document.getElementById('cinema-title');
+      const sub = document.getElementById('cinema-sub');
+      const badge = document.getElementById('cinema-badge');
+
+      title.textContent = isAITeaser ? 'AI KILL CAM PREVIEW' : 'VIP DIRECTOR KILL CAM';
+      sub.textContent = `${ARCHETYPE[attacker.type]} executes ${ARCHETYPE[victim.type]}!`;
+      badge.textContent = isAITeaser
+        ? 'BATTLE OF BLACKS & WHITES • Unlock VIP (₹149/mo · $6.99/mo)'
+        : 'BATTLE OF BLACKS & WHITES • Recorded in 9:16 HD';
+
+      ov.classList.add('show');
+      setTimeout(() => ov.classList.remove('show'), 1400);
+    }
+
+    function executeMove(fr, fc, tr, tc) {
+      const attacker = board[fr][fc];
+      const victim = board[tr][tc];
+      board[tr][tc] = attacker;
+      board[fr][fc] = null;
+
+      if (attacker.type === 'P' && (tr === 0 || tr === 7)) attacker.type = 'Q';
+
+      if (victim) {
+        if (attacker.color === 'b' && !isVIP) {
+          showKillCam(attacker, victim, true);
+        } else if (isVIP) {
+          showKillCam(attacker, victim, false);
+        }
+        if (victim.type === 'K') {
+          gameOver = true;
+          render();
+          setStatus(attacker.color === 'w' ? 'CHECKMATE! You Win!' : 'CHECKMATE! AI Wins — Army Salute Plays.');
+          return;
+        }
+      }
+
+      turn = turn === 'w' ? 'b' : 'w';
+      selected = null;
+      legalMoves = [];
+      render();
+
+      if (turn === 'b' && !gameOver) {
+        setStatus('AI (Black) is thinking...');
+        setTimeout(aiMove, 450);
+      } else if (!gameOver) {
+        setStatus('Your turn (White)');
+      }
+    }
+
+    function aiMove() {
+      const all = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c]?.color === 'b') {
+            for (const [tr, tc] of getMoves(r, c)) {
+              const score = board[tr][tc] ? (board[tr][tc].type === 'K' ? 100 : 10) : 0;
+              all.push({ fr: r, fc: c, tr, tc, score });
+            }
+          }
+        }
+      }
+      if (!all.length) return;
+      all.sort((a, b) => b.score - a.score || (Math.random() - 0.5));
+      const pick = all[0].score > 0 ? all[0] : all[Math.floor(Math.random() * Math.min(all.length, 6))];
+      executeMove(pick.fr, pick.fc, pick.tr, pick.tc);
+    }
+
+    function onSquareClick(r, c) {
+      if (gameOver || turn !== 'w') return;
+      const move = legalMoves.find(([mr, mc]) => mr === r && mc === c);
+      if (selected && move) {
+        executeMove(selected[0], selected[1], r, c);
+        return;
+      }
+      if (board[r][c]?.color === 'w') {
+        selected = [r, c];
+        legalMoves = getMoves(r, c);
+      } else {
+        selected = null;
+        legalMoves = [];
+      }
+      render();
+    }
+
+    function render() {
+      const el = document.getElementById('board');
+      el.innerHTML = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement('div');
+          sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+          if (selected && selected[0] === r && selected[1] === c) sq.classList.add('selected');
+          const isLegal = legalMoves.some(([mr, mc]) => mr === r && mc === c);
+          if (isLegal) sq.classList.add(board[r][c] ? 'capture-hint' : 'hint');
+          const p = board[r][c];
+          if (p) sq.textContent = SYMBOLS[p.color][p.type];
+          sq.onclick = () => onSquareClick(r, c);
+          el.appendChild(sq);
+        }
+      }
+    }
+
+    document.getElementById('tier-btn').onclick = (e) => {
+      isVIP = !isVIP;
+      e.target.textContent = isVIP ? 'Tier: VIP CINEMA (Active)' : 'Tier: FREE (Click for VIP)';
+      e.target.classList.toggle('vip-active', isVIP);
+      setStatus(isVIP ? 'VIP Mode ON: Kill Cams & 9:16 Export active' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
+    };
+
+    document.getElementById('biome-btn').onclick = (e) => {
+      biomeIdx = (biomeIdx + 1) % BIOMES.length;
+      const b = BIOMES[biomeIdx];
+      document.documentElement.style.setProperty('--light-tile', b.light);
+      document.documentElement.style.setProperty('--dark-tile', b.dark);
+      e.target.textContent = 'Biome: ' + b.name;
+    };
+
+    document.getElementById('reset-btn').onclick = initBoard;
+
+    initBoard();
+  </script>
+</body>
+</html>
