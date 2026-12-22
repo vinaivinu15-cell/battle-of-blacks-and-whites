@@ -6,10 +6,10 @@
   <title>BATTLE OF BLACKS &amp; WHITES — 3D LIVING CHESS</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --panel: #1a1e26;
+      --bg: #0c0e12;
+      --panel: #161a22;
       --light-tile: #c9c3b8;
-      --dark-tile: #2c313c;
+      --dark-tile: #262b35;
       --accent: #d97706;
       --vip: #eab308;
       --danger: #dc2626;
@@ -17,56 +17,75 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     body {
-      background: var(--bg);
+      background: radial-gradient(circle at top, #1b202b, var(--bg));
       color: var(--text);
       display: flex;
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 16px;
+      padding: 14px;
     }
-    h1 { font-size: 1.25rem; letter-spacing: 0.6px; margin-bottom: 6px; text-align: center; }
+    h1 {
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      text-align: center;
+      color: #f8fafc;
+    }
     .controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 7px;
+      margin-bottom: 10px;
       justify-content: center;
-      align-items: center;
     }
     button {
       background: var(--panel);
       color: var(--text);
       border: 1px solid #374151;
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 6px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
+      transition: transform 0.1s ease, border-color 0.15s ease;
     }
+    button:active { transform: scale(0.96); }
     button.vip-active {
       background: linear-gradient(135deg, #b45309, #eab308);
       color: #111;
       border-color: #fde047;
     }
     .status {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       margin-bottom: 10px;
-      padding: 6px 12px;
+      padding: 7px 14px;
       background: var(--panel);
       border-radius: 6px;
       border-left: 3px solid var(--accent);
-      min-width: 280px;
+      width: min(94vw, 480px);
       text-align: center;
     }
     #board-wrap {
       position: relative;
-      width: min(92vw, 480px);
-      height: min(92vw, 480px);
-      box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+      width: min(94vw, 480px);
+      height: min(94vw, 480px);
+      box-shadow: 0 22px 50px rgba(0,0,0,0.75);
       border: 3px solid #3f3f46;
-      border-radius: 4px;
+      border-radius: 6px;
       overflow: hidden;
+      transition: transform 0.35s cubic-bezier(.22,.61,.36,1);
+    }
+    #board-wrap.zoom-hit {
+      transform: scale(1.06);
+      animation: shake 0.35s ease;
+    }
+    @keyframes shake {
+      0%,100% { transform: scale(1.06) translate(0,0); }
+      20% { transform: scale(1.06) translate(-6px, 4px); }
+      40% { transform: scale(1.06) translate(6px, -4px); }
+      60% { transform: scale(1.06) translate(-4px, -2px); }
+      80% { transform: scale(1.06) translate(4px, 2px); }
     }
     #board {
       display: grid;
@@ -89,50 +108,150 @@
     .selected { outline: 3px solid var(--vip); outline-offset: -3px; }
     .hint::after {
       content: "";
-      width: 24%;
-      height: 24%;
-      background: rgba(217, 119, 6, 0.8);
+      width: 22%;
+      height: 22%;
+      background: rgba(217, 119, 6, 0.85);
       border-radius: 50%;
       position: absolute;
     }
-    .capture-hint { outline: 3px solid var(--danger); outline-offset: -3px; }
+    .capture-hint {
+      outline: 3px solid var(--danger);
+      outline-offset: -3px;
+      background-image: radial-gradient(circle, rgba(220,38,38,0.35), transparent);
+    }
+
+    /* Cinematic Kill Cam Layer */
     #cinema-overlay {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle, rgba(20,20,25,0.45), rgba(0,0,0,0.92));
+      background: radial-gradient(circle, rgba(220,38,38,0.22), rgba(0,0,0,0.92));
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 20px;
-      z-index: 10;
+      z-index: 20;
+      overflow: hidden;
     }
     #cinema-overlay.show { display: flex; }
+    .cinema-bars::before, .cinema-bars::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 11%;
+      background: #000;
+      z-index: 21;
+    }
+    .cinema-bars::before { top: 0; }
+    .cinema-bars::after { bottom: 0; }
+    .duel-stage {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 4rem;
+      margin-bottom: 10px;
+      z-index: 22;
+      animation: clash 0.6s cubic-bezier(.22,.61,.36,1);
+    }
+    @keyframes clash {
+      0% { transform: scale(0.7); opacity: 0; }
+      55% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .slash {
+      font-size: 2.2rem;
+      color: var(--vip);
+      text-shadow: 0 0 18px #f59e0b;
+    }
     #cinema-title {
       font-size: 1.35rem;
-      font-weight: 800;
-      letter-spacing: 1px;
+      font-weight: 900;
+      letter-spacing: 2px;
       color: var(--vip);
       text-transform: uppercase;
-      margin-bottom: 6px;
+      z-index: 22;
     }
-    #cinema-sub { font-size: 0.9rem; color: #e5e7eb; margin-bottom: 12px; }
+    #cinema-sub {
+      font-size: 0.92rem;
+      color: #f3f4f6;
+      margin: 6px 0 12px;
+      z-index: 22;
+    }
     .badge {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       background: rgba(234,179,8,0.2);
       border: 1px solid var(--vip);
       color: var(--vip);
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 99px;
+      z-index: 22;
     }
-    .legend {
-      margin-top: 12px;
+    .spark {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #fde047;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #f59e0b;
+      z-index: 21;
+      animation: fly 0.75s ease-out forwards;
+    }
+    @keyframes fly {
+      0% { transform: translate(0,0) scale(1.2); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.1); opacity: 0; }
+    }
+
+    /* Move Log */
+    #log-box {
+      margin-top: 10px;
+      width: min(94vw, 480px);
+      background: var(--panel);
+      border: 1px solid #2d3340;
+      border-radius: 6px;
+      padding: 8px 12px;
       font-size: 0.78rem;
-      color: #9ca3af;
-      max-width: 480px;
+      color: #cbd5e1;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+
+    /* VIP Upgrade Modal */
+    #vip-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    #vip-modal.show { display: flex; }
+    .modal-card {
+      background: #141820;
+      border: 1px solid var(--vip);
+      border-radius: 10px;
+      padding: 20px;
+      max-width: 380px;
+      width: 100%;
       text-align: center;
-      line-height: 1.45;
+      box-shadow: 0 0 36px rgba(234,179,8,0.22);
+    }
+    .modal-card h2 { color: var(--vip); font-size: 1.2rem; margin-bottom: 8px; }
+    .modal-card ul {
+      text-align: left;
+      font-size: 0.84rem;
+      color: #e5e7eb;
+      margin: 10px 0 14px 18px;
+      line-height: 1.55;
+    }
+    .price-row {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fde047;
+      margin-bottom: 14px;
     }
   </style>
 </head>
@@ -141,21 +260,44 @@
   <div class="controls">
     <button id="tier-btn">Tier: FREE (Click for VIP)</button>
     <button id="biome-btn">Biome: Colosseum Dust</button>
+    <button id="sound-btn">Sound: ON</button>
+    <button id="vip-info-btn">VIP Pass</button>
     <button id="reset-btn">New Match</button>
   </div>
   <div class="status" id="status">Your turn (White) — Select a piece to move</div>
 
   <div id="board-wrap">
     <div id="board"></div>
-    <div id="cinema-overlay">
+    <div id="cinema-overlay" class="cinema-bars">
+      <div class="duel-stage">
+        <span id="duel-attacker">⚔️</span>
+        <span class="slash">⚡</span>
+        <span id="duel-victim">🛡️</span>
+      </div>
       <div id="cinema-title">KILL CAM</div>
       <div id="cinema-sub"></div>
       <div class="badge" id="cinema-badge"></div>
     </div>
   </div>
 
-  <div class="legend">
-    <strong>Funnel Test:</strong> On <b>FREE</b>, your captures are fast tactical moves—but when the <b>AI</b> captures your piece, it triggers the slow-mo Kill Cam teaser. Switch to <b>VIP</b> (₹149/mo India · $6.99/mo Global) to unlock player-side Kill Cams &amp; recording.
+  <div id="log-box"><strong>Battle Log:</strong> Waiting for first move...</div>
+
+  <div id="vip-modal">
+    <div class="modal-card">
+      <h2>VIP CINEMA PASS</h2>
+      <p style="font-size:0.84rem;color:#cbd5e1;">Own the Battlefield. Direct Every Checkmate.</p>
+      <ul>
+        <li>Full King-Lane March-In Intro</li>
+        <li>Player-Side Slow-Mo Kill Cams &amp; Sparks</li>
+        <li>Bloodied Army Checkmate Salute</li>
+        <li>9:16 Reels, Shorts &amp; TikTok Export</li>
+      </ul>
+      <div class="price-row">₹149/mo (India) · $6.99/mo (Global)</div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="vip-active" id="modal-enable-btn">Test VIP Now</button>
+        <button id="modal-close-btn">Close</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -167,21 +309,56 @@
       P: 'Rogue Pawn', N: 'Mounted Knight', R: 'Stone Golem Rook',
       B: 'Cultist Bishop', Q: 'Sovereign Queen', K: 'Warlord King'
     };
-
-    let board = [];
-    let selected = null;
-    let legalMoves = [];
-    let turn = 'w';
-    let isVIP = false;
-    let gameOver = false;
-    let biomeIdx = 0;
-
     const BIOMES = [
-      { name: 'Colosseum Dust', light: '#c9c3b8', dark: '#2c313c' },
+      { name: 'Colosseum Dust', light: '#c9c3b8', dark: '#262b35' },
       { name: 'Frost Siege', light: '#cfd8dc', dark: '#1f2933' },
       { name: 'Dark Citadel Embers', light: '#b8a99a', dark: '#241b1b' },
       { name: 'Mud Trench', light: '#a89f91', dark: '#2a2620' }
     ];
+
+    let board = [], selected = null, legalMoves = [], turn = 'w';
+    let isVIP = false, gameOver = false, biomeIdx = 0, soundOn = true, logs = [];
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'move') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'kill') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(52, now + 0.32);
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now); osc.stop(now + 0.36);
+        } else if (type === 'mate') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(130, now);
+          osc.frequency.setValueAtTime(165, now + 0.18);
+          osc.frequency.setValueAtTime(196, now + 0.36);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          osc.start(now); osc.stop(now + 0.9);
+        }
+      } catch (e) {}
+    }
+
+    function addLog(text) {
+      logs.unshift(text);
+      if (logs.length > 12) logs.pop();
+      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> ' + logs.join(' &nbsp;|&nbsp; ');
+    }
 
     function initBoard() {
       const back = ['R','N','B','Q','K','B','N','R'];
@@ -192,18 +369,13 @@
         board[6][c] = { color: 'w', type: 'P' };
         board[7][c] = { color: 'w', type: back[c] };
       }
-      turn = 'w';
-      selected = null;
-      legalMoves = [];
-      gameOver = false;
-      setStatus(isVIP ? 'VIP March-In Complete! Your turn (White).' : 'Your turn (White) — Select a piece to move');
+      turn = 'w'; selected = null; legalMoves = []; gameOver = false; logs = [];
+      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> Match started.';
+      setStatus(isVIP ? 'VIP March-In Ready! Your turn (White).' : 'Your turn (White) — Select a piece to move');
       render();
     }
 
-    function setStatus(msg) {
-      document.getElementById('status').textContent = msg;
-    }
-
+    function setStatus(msg) { document.getElementById('status').textContent = msg; }
     function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
 
     function getMoves(r, c, b = board) {
@@ -214,14 +386,10 @@
         let nr = r + dr, nc = c + dc;
         while (inBounds(nr, nc)) {
           if (!b[nr][nc]) moves.push([nr, nc]);
-          else {
-            if (b[nr][nc].color !== p.color) moves.push([nr, nc]);
-            break;
-          }
+          else { if (b[nr][nc].color !== p.color) moves.push([nr, nc]); break; }
           nr += dr; nc += dc;
         }
       };
-
       if (p.type === 'P') {
         const dir = p.color === 'w' ? -1 : 1;
         const startRow = p.color === 'w' ? 6 : 1;
@@ -234,42 +402,56 @@
           if (inBounds(nr, nc) && b[nr][nc] && b[nr][nc].color !== p.color) moves.push([nr, nc]);
         }
       } else if (p.type === 'N') {
-        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc]) => {
           const nr = r + dr, nc = c + dc;
           if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color !== p.color)) moves.push([nr, nc]);
-        }
-      } else if (p.type === 'B') {
-        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
-      } else if (p.type === 'R') {
-        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
-      } else if (p.type === 'Q') {
-        [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
-      } else if (p.type === 'K') {
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (!dr && !dc) continue;
-            const nr = r + dr, nc = c + dc;
-            if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color !== p.color)) moves.push([nr, nc]);
-          }
+        });
+      } else if (p.type === 'B') [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
+      else if (p.type === 'R') [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
+      else if (p.type === 'Q') [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
+      else if (p.type === 'K') {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color !== p.color)) moves.push([nr, nc]);
         }
       }
       return moves;
     }
 
+    function spawnSparks(container) {
+      for (let i = 0; i < 18; i++) {
+        const s = document.createElement('div');
+        s.className = 'spark';
+        const angle = (Math.PI * 2 * i) / 18;
+        const dist = 70 + Math.random() * 120;
+        s.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        s.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        s.style.left = '50%';
+        s.style.top = '45%';
+        container.appendChild(s);
+        setTimeout(() => s.remove(), 800);
+      }
+    }
+
     function showKillCam(attacker, victim, isAITeaser) {
+      const wrap = document.getElementById('board-wrap');
       const ov = document.getElementById('cinema-overlay');
-      const title = document.getElementById('cinema-title');
-      const sub = document.getElementById('cinema-sub');
-      const badge = document.getElementById('cinema-badge');
+      document.getElementById('duel-attacker').textContent = SYMBOLS[attacker.color][attacker.type];
+      document.getElementById('duel-victim').textContent = SYMBOLS[victim.color][victim.type];
+      document.getElementById('cinema-title').textContent = isAITeaser ? 'AI KILL CAM PREVIEW' : 'VIP DIRECTOR KILL CAM';
+      document.getElementById('cinema-sub').textContent = `${ARCHETYPE[attacker.type]} executes ${ARCHETYPE[victim.type]}!`;
+      document.getElementById('cinema-badge').textContent = isAITeaser
+        ? 'BATTLE OF BLACKS & WHITES • Go VIP (₹149/mo · $6.99/mo)'
+        : 'BATTLE OF BLACKS & WHITES • 9:16 HD Ready';
 
-      title.textContent = isAITeaser ? 'AI KILL CAM PREVIEW' : 'VIP DIRECTOR KILL CAM';
-      sub.textContent = `${ARCHETYPE[attacker.type]} executes ${ARCHETYPE[victim.type]}!`;
-      badge.textContent = isAITeaser
-        ? 'BATTLE OF BLACKS & WHITES • Unlock VIP (₹149/mo · $6.99/mo)'
-        : 'BATTLE OF BLACKS & WHITES • Recorded in 9:16 HD';
-
+      wrap.classList.add('zoom-hit');
       ov.classList.add('show');
-      setTimeout(() => ov.classList.remove('show'), 1400);
+      spawnSparks(ov);
+      setTimeout(() => {
+        ov.classList.remove('show');
+        wrap.classList.remove('zoom-hit');
+      }, 1450);
     }
 
     function executeMove(fr, fc, tr, tc) {
@@ -277,26 +459,29 @@
       const victim = board[tr][tc];
       board[tr][tc] = attacker;
       board[fr][fc] = null;
-
       if (attacker.type === 'P' && (tr === 0 || tr === 7)) attacker.type = 'Q';
 
+      const side = attacker.color === 'w' ? 'White' : 'Black';
       if (victim) {
-        if (attacker.color === 'b' && !isVIP) {
-          showKillCam(attacker, victim, true);
-        } else if (isVIP) {
-          showKillCam(attacker, victim, false);
-        }
+        playTone('kill');
+        addLog(`${side} ${ARCHETYPE[attacker.type]} captured ${ARCHETYPE[victim.type]}`);
+        if (attacker.color === 'b' && !isVIP) showKillCam(attacker, victim, true);
+        else if (isVIP) showKillCam(attacker, victim, false);
+
         if (victim.type === 'K') {
+          playTone('mate');
           gameOver = true;
           render();
-          setStatus(attacker.color === 'w' ? 'CHECKMATE! You Win!' : 'CHECKMATE! AI Wins — Army Salute Plays.');
+          setStatus(attacker.color === 'w' ? 'CHECKMATE! You Win!' : 'CHECKMATE! AI Wins — Army Salute!');
           return;
         }
+      } else {
+        playTone('move');
+        addLog(`${side} moved ${ARCHETYPE[attacker.type]}`);
       }
 
       turn = turn === 'w' ? 'b' : 'w';
-      selected = null;
-      legalMoves = [];
+      selected = null; legalMoves = [];
       render();
 
       if (turn === 'b' && !gameOver) {
@@ -309,13 +494,11 @@
 
     function aiMove() {
       const all = [];
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          if (board[r][c]?.color === 'b') {
-            for (const [tr, tc] of getMoves(r, c)) {
-              const score = board[tr][tc] ? (board[tr][tc].type === 'K' ? 100 : 10) : 0;
-              all.push({ fr: r, fc: c, tr, tc, score });
-            }
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (board[r][c]?.color === 'b') {
+          for (const [tr, tc] of getMoves(r, c)) {
+            const score = board[tr][tc] ? (board[tr][tc].type === 'K' ? 100 : 10) : 0;
+            all.push({ fr: r, fc: c, tr, tc, score });
           }
         }
       }
@@ -328,35 +511,25 @@
     function onSquareClick(r, c) {
       if (gameOver || turn !== 'w') return;
       const move = legalMoves.find(([mr, mc]) => mr === r && mc === c);
-      if (selected && move) {
-        executeMove(selected[0], selected[1], r, c);
-        return;
-      }
-      if (board[r][c]?.color === 'w') {
-        selected = [r, c];
-        legalMoves = getMoves(r, c);
-      } else {
-        selected = null;
-        legalMoves = [];
-      }
+      if (selected && move) { executeMove(selected[0], selected[1], r, c); return; }
+      if (board[r][c]?.color === 'w') { selected = [r, c]; legalMoves = getMoves(r, c); }
+      else { selected = null; legalMoves = []; }
       render();
     }
 
     function render() {
       const el = document.getElementById('board');
       el.innerHTML = '';
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const sq = document.createElement('div');
-          sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-          if (selected && selected[0] === r && selected[1] === c) sq.classList.add('selected');
-          const isLegal = legalMoves.some(([mr, mc]) => mr === r && mc === c);
-          if (isLegal) sq.classList.add(board[r][c] ? 'capture-hint' : 'hint');
-          const p = board[r][c];
-          if (p) sq.textContent = SYMBOLS[p.color][p.type];
-          sq.onclick = () => onSquareClick(r, c);
-          el.appendChild(sq);
-        }
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const sq = document.createElement('div');
+        sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+        if (selected && selected[0] === r && selected[1] === c) sq.classList.add('selected');
+        const isLegal = legalMoves.some(([mr, mc]) => mr === r && mc === c);
+        if (isLegal) sq.classList.add(board[r][c] ? 'capture-hint' : 'hint');
+        const p = board[r][c];
+        if (p) sq.textContent = SYMBOLS[p.color][p.type];
+        sq.onclick = () => onSquareClick(r, c);
+        el.appendChild(sq);
       }
     }
 
@@ -364,9 +537,8 @@
       isVIP = !isVIP;
       e.target.textContent = isVIP ? 'Tier: VIP CINEMA (Active)' : 'Tier: FREE (Click for VIP)';
       e.target.classList.toggle('vip-active', isVIP);
-      setStatus(isVIP ? 'VIP Mode ON: Kill Cams & 9:16 Export active' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
+      setStatus(isVIP ? 'VIP Mode ON: Kill Cams, Sparks & 9:16 Ready' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
     };
-
     document.getElementById('biome-btn').onclick = (e) => {
       biomeIdx = (biomeIdx + 1) % BIOMES.length;
       const b = BIOMES[biomeIdx];
@@ -374,7 +546,20 @@
       document.documentElement.style.setProperty('--dark-tile', b.dark);
       e.target.textContent = 'Biome: ' + b.name;
     };
-
+    document.getElementById('sound-btn').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+    };
+    document.getElementById('vip-info-btn').onclick = () => document.getElementById('vip-modal').classList.add('show');
+    document.getElementById('modal-close-btn').onclick = () => document.getElementById('vip-modal').classList.remove('show');
+    document.getElementById('modal-enable-btn').onclick = () => {
+      isVIP = true;
+      const t = document.getElementById('tier-btn');
+      t.textContent = 'Tier: VIP CINEMA (Active)';
+      t.classList.add('vip-active');
+      document.getElementById('vip-modal').classList.remove('show');
+      setStatus('VIP Mode ON: Kill Cams, Sparks & 9:16 Ready');
+    };
     document.getElementById('reset-btn').onclick = initBoard;
 
     initBoard();
