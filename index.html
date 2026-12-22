@@ -2,285 +2,152 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BATTLE OF BLACKS &amp; WHITES — 3D LIVING CHESS</title>
   <style>
     :root {
-      --bg: #0c0e12;
-      --panel: #161a22;
-      --light-tile: #c9c3b8;
-      --dark-tile: #262b35;
-      --accent: #d97706;
+      --panel: rgba(18, 22, 30, 0.88);
       --vip: #eab308;
-      --danger: #dc2626;
+      --accent: #d97706;
       --text: #f3f4f6;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body {
-      background: radial-gradient(circle at top, #1b202b, var(--bg));
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      padding: 14px;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0c0e12; color: var(--text);
+      touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+
+    /* Top HUD */
+    #hud-top {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 10; display: flex; flex-direction: column; align-items: center;
+      gap: 6px; width: min(96vw, 640px); pointer-events: none;
     }
     h1 {
-      font-size: 1.25rem;
-      letter-spacing: 1px;
-      margin-bottom: 8px;
-      text-align: center;
+      font-size: clamp(0.95rem, 3.2vw, 1.25rem);
+      letter-spacing: 1.5px; text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.9);
       color: #f8fafc;
     }
     .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-bottom: 10px;
-      justify-content: center;
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+      pointer-events: auto;
     }
     button {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid #374151;
-      padding: 8px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.8rem;
-      transition: transform 0.1s ease, border-color 0.15s ease;
+      background: var(--panel); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 6px 10px; border-radius: 6px;
+      cursor: pointer; font-weight: 600; font-size: 0.75rem;
+      backdrop-filter: blur(6px);
     }
     button:active { transform: scale(0.96); }
     button.vip-active {
       background: linear-gradient(135deg, #b45309, #eab308);
-      color: #111;
-      border-color: #fde047;
+      color: #111; border-color: #fde047;
     }
-    .status {
-      font-size: 0.88rem;
-      margin-bottom: 10px;
-      padding: 7px 14px;
-      background: var(--panel);
-      border-radius: 6px;
-      border-left: 3px solid var(--accent);
-      width: min(94vw, 480px);
-      text-align: center;
-    }
-    #board-wrap {
-      position: relative;
-      width: min(94vw, 480px);
-      height: min(94vw, 480px);
-      box-shadow: 0 22px 50px rgba(0,0,0,0.75);
-      border: 3px solid #3f3f46;
-      border-radius: 6px;
-      overflow: hidden;
-      transition: transform 0.35s cubic-bezier(.22,.61,.36,1);
-    }
-    #board-wrap.zoom-hit {
-      transform: scale(1.06);
-      animation: shake 0.35s ease;
-    }
-    @keyframes shake {
-      0%,100% { transform: scale(1.06) translate(0,0); }
-      20% { transform: scale(1.06) translate(-6px, 4px); }
-      40% { transform: scale(1.06) translate(6px, -4px); }
-      60% { transform: scale(1.06) translate(-4px, -2px); }
-      80% { transform: scale(1.06) translate(4px, 2px); }
-    }
-    #board {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      width: 100%;
-      height: 100%;
-    }
-    .sq {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(24px, 7vw, 44px);
-      cursor: pointer;
-      position: relative;
-      user-select: none;
-    }
-    .light { background: var(--light-tile); color: #1f2937; }
-    .dark { background: var(--dark-tile); color: #f9fafb; }
-    .selected { outline: 3px solid var(--vip); outline-offset: -3px; }
-    .hint::after {
-      content: "";
-      width: 22%;
-      height: 22%;
-      background: rgba(217, 119, 6, 0.85);
-      border-radius: 50%;
-      position: absolute;
-    }
-    .capture-hint {
-      outline: 3px solid var(--danger);
-      outline-offset: -3px;
-      background-image: radial-gradient(circle, rgba(220,38,38,0.35), transparent);
+    #status {
+      background: var(--panel); padding: 5px 12px; border-radius: 99px;
+      font-size: 0.78rem; border: 1px solid rgba(217,119,6,0.55);
+      backdrop-filter: blur(6px); text-align: center;
     }
 
-    /* Cinematic Kill Cam Layer */
+    /* Bottom Battle Log */
+    #log-box {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 10; width: min(94vw, 560px);
+      background: var(--panel); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; padding: 6px 12px;
+      font-size: 0.74rem; color: #cbd5e1;
+      backdrop-filter: blur(6px); text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Letterbox Kill Cam Overlay */
     #cinema-overlay {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle, rgba(220,38,38,0.22), rgba(0,0,0,0.92));
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-      z-index: 20;
-      overflow: hidden;
+      position: fixed; inset: 0; z-index: 20;
+      display: none; flex-direction: column;
+      justify-content: space-between; align-items: center;
+      pointer-events: none;
     }
     #cinema-overlay.show { display: flex; }
-    .cinema-bars::before, .cinema-bars::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 11%;
-      background: #000;
-      z-index: 21;
+    .letterbox {
+      width: 100%; height: 12vh; background: #000;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; text-align: center; padding: 0 12px;
+      border-color: rgba(234,179,8,0.4);
     }
-    .cinema-bars::before { top: 0; }
-    .cinema-bars::after { bottom: 0; }
-    .duel-stage {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      font-size: 4rem;
-      margin-bottom: 10px;
-      z-index: 22;
-      animation: clash 0.6s cubic-bezier(.22,.61,.36,1);
-    }
-    @keyframes clash {
-      0% { transform: scale(0.7); opacity: 0; }
-      55% { transform: scale(1.2); opacity: 1; }
-      100% { transform: scale(1); }
-    }
-    .slash {
-      font-size: 2.2rem;
-      color: var(--vip);
-      text-shadow: 0 0 18px #f59e0b;
-    }
+    .letterbox.top { border-bottom: 1px solid rgba(234,179,8,0.35); }
+    .letterbox.bottom { border-top: 1px solid rgba(234,179,8,0.35); }
     #cinema-title {
-      font-size: 1.35rem;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: var(--vip);
-      text-transform: uppercase;
-      z-index: 22;
+      font-size: clamp(0.95rem, 3.6vw, 1.35rem);
+      font-weight: 900; letter-spacing: 2px; color: var(--vip);
     }
-    #cinema-sub {
-      font-size: 0.92rem;
-      color: #f3f4f6;
-      margin: 6px 0 12px;
-      z-index: 22;
-    }
-    .badge {
-      font-size: 0.72rem;
-      background: rgba(234,179,8,0.2);
-      border: 1px solid var(--vip);
-      color: var(--vip);
-      padding: 5px 12px;
-      border-radius: 99px;
-      z-index: 22;
-    }
-    .spark {
-      position: absolute;
-      width: 6px;
-      height: 6px;
-      background: #fde047;
-      border-radius: 50%;
-      box-shadow: 0 0 10px #f59e0b;
-      z-index: 21;
-      animation: fly 0.75s ease-out forwards;
-    }
-    @keyframes fly {
-      0% { transform: translate(0,0) scale(1.2); opacity: 1; }
-      100% { transform: translate(var(--dx), var(--dy)) scale(0.1); opacity: 0; }
-    }
-
-    /* Move Log */
-    #log-box {
-      margin-top: 10px;
-      width: min(94vw, 480px);
-      background: var(--panel);
-      border: 1px solid #2d3340;
-      border-radius: 6px;
-      padding: 8px 12px;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-      max-height: 76px;
-      overflow-y: auto;
+    #cinema-sub { font-size: 0.82rem; color: #f3f4f6; margin-top: 2px; }
+    #cinema-badge {
+      font-size: 0.72rem; color: #fde047;
+      border: 1px solid rgba(234,179,8,0.6);
+      background: rgba(234,179,8,0.12);
+      padding: 4px 12px; border-radius: 99px;
     }
 
     /* VIP Upgrade Modal */
     #vip-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.82);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-      padding: 16px;
+      position: fixed; inset: 0; z-index: 40;
+      background: rgba(0,0,0,0.82); display: none;
+      align-items: center; justify-content: center; padding: 16px;
     }
     #vip-modal.show { display: flex; }
     .modal-card {
-      background: #141820;
-      border: 1px solid var(--vip);
-      border-radius: 10px;
-      padding: 20px;
-      max-width: 380px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 0 36px rgba(234,179,8,0.22);
+      background: #141820; border: 1px solid var(--vip);
+      border-radius: 12px; padding: 20px; max-width: 380px; width: 100%;
+      text-align: center; box-shadow: 0 0 40px rgba(234,179,8,0.22);
     }
-    .modal-card h2 { color: var(--vip); font-size: 1.2rem; margin-bottom: 8px; }
+    .modal-card h2 { color: var(--vip); font-size: 1.2rem; margin-bottom: 6px; letter-spacing: 1px; }
     .modal-card ul {
-      text-align: left;
-      font-size: 0.84rem;
-      color: #e5e7eb;
-      margin: 10px 0 14px 18px;
-      line-height: 1.55;
+      text-align: left; font-size: 0.84rem; color: #e5e7eb;
+      margin: 12px 0 14px 18px; line-height: 1.6;
     }
-    .price-row {
-      font-size: 0.95rem;
-      font-weight: 800;
-      color: #fde047;
-      margin-bottom: 14px;
-    }
+    .price-row { font-size: 0.96rem; font-weight: 800; color: #fde047; margin-bottom: 14px; }
   </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
-  <h1>BATTLE OF BLACKS &amp; WHITES</h1>
-  <div class="controls">
-    <button id="tier-btn">Tier: FREE (Click for VIP)</button>
-    <button id="biome-btn">Biome: Colosseum Dust</button>
-    <button id="sound-btn">Sound: ON</button>
-    <button id="vip-info-btn">VIP Pass</button>
-    <button id="reset-btn">New Match</button>
-  </div>
-  <div class="status" id="status">Your turn (White) — Select a piece to move</div>
+  <div id="canvas-container"></div>
 
-  <div id="board-wrap">
-    <div id="board"></div>
-    <div id="cinema-overlay" class="cinema-bars">
-      <div class="duel-stage">
-        <span id="duel-attacker">⚔️</span>
-        <span class="slash">⚡</span>
-        <span id="duel-victim">🛡️</span>
-      </div>
+  <div id="hud-top">
+    <h1>BATTLE OF BLACKS &amp; WHITES</h1>
+    <div class="controls">
+      <button id="tier-btn">Tier: FREE (Click for VIP)</button>
+      <button id="biome-btn">Biome: Colosseum Dust</button>
+      <button id="sound-btn">Sound: ON</button>
+      <button id="cam-btn">Reset Cam</button>
+      <button id="vip-info-btn">VIP Pass</button>
+      <button id="reset-btn">New Match</button>
+    </div>
+    <div id="status">Your turn (White) — Drag to rotate, tap a piece to move</div>
+  </div>
+
+  <div id="cinema-overlay">
+    <div class="letterbox top">
       <div id="cinema-title">KILL CAM</div>
       <div id="cinema-sub"></div>
-      <div class="badge" id="cinema-badge"></div>
+    </div>
+    <div class="letterbox bottom">
+      <div id="cinema-badge"></div>
     </div>
   </div>
 
-  <div id="log-box"><strong>Battle Log:</strong> Waiting for first move...</div>
+  <div id="log-box"><strong>Battle Log:</strong> Ready. Drag board to rotate 360°.</div>
 
   <div id="vip-modal">
     <div class="modal-card">
@@ -288,7 +155,7 @@
       <p style="font-size:0.84rem;color:#cbd5e1;">Own the Battlefield. Direct Every Checkmate.</p>
       <ul>
         <li>Full King-Lane March-In Intro</li>
-        <li>Player-Side Slow-Mo Kill Cams &amp; Sparks</li>
+        <li>Player-Side 3D Camera-Zoom Kill Cams &amp; Sparks</li>
         <li>Bloodied Army Checkmate Salute</li>
         <li>9:16 Reels, Shorts &amp; TikTok Export</li>
       </ul>
@@ -300,25 +167,175 @@
     </div>
   </div>
 
-  <script>
-    const SYMBOLS = {
-      w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' },
-      b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' }
-    };
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
     const ARCHETYPE = {
       P: 'Rogue Pawn', N: 'Mounted Knight', R: 'Stone Golem Rook',
       B: 'Cultist Bishop', Q: 'Sovereign Queen', K: 'Warlord King'
     };
+
     const BIOMES = [
-      { name: 'Colosseum Dust', light: '#c9c3b8', dark: '#262b35' },
-      { name: 'Frost Siege', light: '#cfd8dc', dark: '#1f2933' },
-      { name: 'Dark Citadel Embers', light: '#b8a99a', dark: '#241b1b' },
-      { name: 'Mud Trench', light: '#a89f91', dark: '#2a2620' }
+      { name: 'Colosseum Dust', bg: 0x1b1713, fog: 0x1b1713, lightTile: 0xc9c0b1, darkTile: 0x332d27, key: 0xffd7a3, rim: 0x8fb8ff },
+      { name: 'Frost Siege', bg: 0x101822, fog: 0x101822, lightTile: 0xcbd5e1, darkTile: 0x1e293b, key: 0xdbeafe, rim: 0x60a5fa },
+      { name: 'Dark Citadel Embers', bg: 0x180e0e, fog: 0x180e0e, lightTile: 0xa8998c, darkTile: 0x261717, key: 0xff9b6a, rim: 0xdc2626 },
+      { name: 'Mud Trench', bg: 0x161511, fog: 0x161511, lightTile: 0xa89f91, darkTile: 0x2b261f, key: 0xe5d9c3, rim: 0x9ca3af }
     ];
 
-    let board = [], selected = null, legalMoves = [], turn = 'w';
-    let isVIP = false, gameOver = false, biomeIdx = 0, soundOn = true, logs = [];
+    let biomeIdx = 0;
+    let isVIP = false;
+    let soundOn = true;
+    let turn = 'w';
+    let gameOver = false;
+    let selected = null;
+    let legalMoves = [];
+    let board = [];
+    let logs = [];
     let audioCtx = null;
+    let isKillCamActive = false;
+
+    // --- Three.js Scene Setup ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(BIOMES[0].bg);
+    scene.fog = new THREE.Fog(BIOMES[0].fog, 14, 34);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    const defaultCamPos = new THREE.Vector3(0, 9.2, 9.8);
+    camera.position.copy(defaultCamPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.15;
+    controls.minDistance = 4.5;
+    controls.maxDistance = 18;
+    controls.target.set(0, 0, 0);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x222222, 0.75);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(BIOMES[0].key, 1.8);
+    keyLight.position.set(7, 13, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    keyLight.shadow.camera.left = -6.5;
+    keyLight.shadow.camera.right = 6.5;
+    keyLight.shadow.camera.top = 6.5;
+    keyLight.shadow.camera.bottom = -6.5;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(BIOMES[0].rim, 0.85);
+    rimLight.position.set(-8, 6, -9);
+    scene.add(rimLight);
+
+    // Board base
+    const baseGeo = new THREE.BoxGeometry(9.1, 0.55, 9.1);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.8, metalness: 0.2 });
+    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+    baseMesh.position.y = -0.35;
+    baseMesh.receiveShadow = true;
+    scene.add(baseMesh);
+
+    const lightTileMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].lightTile, roughness: 0.75, metalness: 0.08 });
+    const darkTileMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].darkTile, roughness: 0.7, metalness: 0.15 });
+    const whitePieceMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d4, roughness: 0.35, metalness: 0.25 });
+    const blackPieceMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.32, metalness: 0.45 });
+
+    const tileMeshes = [];
+    const hintMeshes = [];
+    const pieceGroup = new THREE.Group();
+    scene.add(pieceGroup);
+
+    const sparkGroup = new THREE.Group();
+    scene.add(sparkGroup);
+    let sparks = [];
+
+    function rcToWorld(r, c) {
+      return new THREE.Vector3(c - 3.5, 0, r - 3.5);
+    }
+
+    // Create 64 tiles
+    const tileGeo = new THREE.BoxGeometry(0.98, 0.16, 0.98);
+    for (let r = 0; r < 8; r++) {
+      tileMeshes[r] = [];
+      for (let c = 0; c < 8; c++) {
+        const isLight = (r + c) % 2 === 0;
+        const m = new THREE.Mesh(tileGeo, isLight ? lightTileMat : darkTileMat);
+        const p = rcToWorld(r, c);
+        m.position.set(p.x, -0.05, p.z);
+        m.receiveShadow = true;
+        m.userData = { r, c, type: 'tile' };
+        scene.add(m);
+        tileMeshes[r][c] = m;
+      }
+    }
+
+    // Highlight rings
+    const selectRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.36, 0.46, 32),
+      new THREE.MeshBasicMaterial({ color: 0xeab308, side: THREE.DoubleSide })
+    );
+    selectRing.rotation.x = -Math.PI / 2;
+    selectRing.position.y = 0.04;
+    selectRing.visible = false;
+    scene.add(selectRing);
+
+    // Build sculpted 3D chess pieces
+    function createPieceMesh(color, type) {
+      const mat = color === 'w' ? whitePieceMat : blackPieceMat;
+      const g = new THREE.Group();
+
+      const add = (geo, y, rx = 0, ry = 0, rz = 0, px = 0, pz = 0) => {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(px, y, pz);
+        mesh.rotation.set(rx, ry, rz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        g.add(mesh);
+      };
+
+      // Shared heavy base
+      add(new THREE.CylinderGeometry(0.32, 0.37, 0.14, 16), 0.07);
+
+      if (type === 'P') {
+        add(new THREE.CylinderGeometry(0.14, 0.24, 0.42, 14), 0.34);
+        add(new THREE.SphereGeometry(0.15, 16, 16), 0.62);
+      } else if (type === 'R') {
+        add(new THREE.CylinderGeometry(0.22, 0.26, 0.62, 14), 0.44);
+        add(new THREE.CylinderGeometry(0.28, 0.25, 0.18, 12), 0.8);
+      } else if (type === 'N') {
+        add(new THREE.CylinderGeometry(0.18, 0.26, 0.42, 12), 0.34);
+        const dir = color === 'w' ? -1 : 1;
+        add(new THREE.BoxGeometry(0.22, 0.48, 0.3), 0.66, dir * 0.22, 0, 0, 0, dir * 0.03);
+        add(new THREE.BoxGeometry(0.2, 0.2, 0.36), 0.86, 0, 0, 0, 0, dir * 0.12);
+      } else if (type === 'B') {
+        add(new THREE.CylinderGeometry(0.15, 0.25, 0.64, 14), 0.44);
+        add(new THREE.ConeGeometry(0.18, 0.34, 14), 0.9);
+        add(new THREE.SphereGeometry(0.06, 12, 12), 1.09);
+      } else if (type === 'Q') {
+        add(new THREE.CylinderGeometry(0.16, 0.27, 0.8, 16), 0.52);
+        add(new THREE.CylinderGeometry(0.25, 0.18, 0.16, 16), 0.96);
+        add(new THREE.SphereGeometry(0.11, 14, 14), 1.12);
+      } else if (type === 'K') {
+        add(new THREE.CylinderGeometry(0.17, 0.29, 0.9, 16), 0.56);
+        add(new THREE.CylinderGeometry(0.26, 0.19, 0.18, 16), 1.05);
+        add(new THREE.BoxGeometry(0.08, 0.28, 0.08), 1.24);
+        add(new THREE.BoxGeometry(0.22, 0.08, 0.08), 1.26);
+      }
+      return g;
+    }
 
     function playTone(type) {
       if (!soundOn) return;
@@ -331,127 +348,172 @@
         if (type === 'move') {
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(190, now);
-          osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
-          gain.gain.setValueAtTime(0.18, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+          gain.gain.setValueAtTime(0.16, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
           osc.start(now); osc.stop(now + 0.1);
         } else if (type === 'kill') {
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(52, now + 0.32);
-          gain.gain.setValueAtTime(0.26, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-          osc.start(now); osc.stop(now + 0.36);
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.35);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now); osc.stop(now + 0.38);
         } else if (type === 'mate') {
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(130, now);
           osc.frequency.setValueAtTime(165, now + 0.18);
           osc.frequency.setValueAtTime(196, now + 0.36);
-          gain.gain.setValueAtTime(0.24, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-          osc.start(now); osc.stop(now + 0.9);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+          osc.start(now); osc.stop(now + 0.92);
         }
       } catch (e) {}
     }
 
+    function spawnSparks(worldPos) {
+      const geo = new THREE.BoxGeometry(0.07, 0.07, 0.07);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      for (let i = 0; i < 24; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(worldPos.x, 0.55, worldPos.z);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.04 + Math.random() * 0.09;
+        sparks.push({
+          mesh: m,
+          vel: new THREE.Vector3(Math.cos(angle) * speed, 0.06 + Math.random() * 0.1, Math.sin(angle) * speed),
+          life: 1.0
+        });
+        sparkGroup.add(m);
+      }
+    }
+
     function addLog(text) {
       logs.unshift(text);
-      if (logs.length > 12) logs.pop();
+      if (logs.length > 5) logs.pop();
       document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> ' + logs.join(' &nbsp;|&nbsp; ');
     }
 
-    function initBoard() {
-      const back = ['R','N','B','Q','K','B','N','R'];
-      board = Array.from({ length: 8 }, () => Array(8).fill(null));
-      for (let c = 0; c < 8; c++) {
-        board[0][c] = { color: 'b', type: back[c] };
-        board[1][c] = { color: 'b', type: 'P' };
-        board[6][c] = { color: 'w', type: 'P' };
-        board[7][c] = { color: 'w', type: back[c] };
-      }
-      turn = 'w'; selected = null; legalMoves = []; gameOver = false; logs = [];
-      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> Match started.';
-      setStatus(isVIP ? 'VIP March-In Ready! Your turn (White).' : 'Your turn (White) — Select a piece to move');
-      render();
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
     }
 
-    function setStatus(msg) { document.getElementById('status').textContent = msg; }
     function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
 
-    function getMoves(r, c, b = board) {
-      const p = b[r][c];
+    function getMoves(r, c) {
+      const p = board[r][c];
       if (!p) return [];
       const moves = [];
-      const addSlide = (dr, dc) => {
+      const slide = (dr, dc) => {
         let nr = r + dr, nc = c + dc;
         while (inBounds(nr, nc)) {
-          if (!b[nr][nc]) moves.push([nr, nc]);
-          else { if (b[nr][nc].color !== p.color) moves.push([nr, nc]); break; }
+          if (!board[nr][nc]) moves.push([nr, nc]);
+          else { if (board[nr][nc].color !== p.color) moves.push([nr, nc]); break; }
           nr += dr; nc += dc;
         }
       };
       if (p.type === 'P') {
         const dir = p.color === 'w' ? -1 : 1;
-        const startRow = p.color === 'w' ? 6 : 1;
-        if (inBounds(r + dir, c) && !b[r + dir][c]) {
+        const start = p.color === 'w' ? 6 : 1;
+        if (inBounds(r + dir, c) && !board[r + dir][c]) {
           moves.push([r + dir, c]);
-          if (r === startRow && !b[r + 2 * dir][c]) moves.push([r + 2 * dir, c]);
+          if (r === start && !board[r + 2 * dir][c]) moves.push([r + 2 * dir, c]);
         }
         for (const dc of [-1, 1]) {
           const nr = r + dir, nc = c + dc;
-          if (inBounds(nr, nc) && b[nr][nc] && b[nr][nc].color !== p.color) moves.push([nr, nc]);
+          if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color !== p.color) moves.push([nr, nc]);
         }
       } else if (p.type === 'N') {
         [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc]) => {
           const nr = r + dr, nc = c + dc;
-          if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color !== p.color)) moves.push([nr, nc]);
+          if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].color !== p.color)) moves.push([nr, nc]);
         });
-      } else if (p.type === 'B') [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
-      else if (p.type === 'R') [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
-      else if (p.type === 'Q') [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => addSlide(dr,dc));
+      } else if (p.type === 'B') [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => slide(dr,dc));
+      else if (p.type === 'R') [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => slide(dr,dc));
+      else if (p.type === 'Q') [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => slide(dr,dc));
       else if (p.type === 'K') {
         for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
           if (!dr && !dc) continue;
           const nr = r + dr, nc = c + dc;
-          if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color !== p.color)) moves.push([nr, nc]);
+          if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].color !== p.color)) moves.push([nr, nc]);
         }
       }
       return moves;
     }
 
-    function spawnSparks(container) {
-      for (let i = 0; i < 18; i++) {
-        const s = document.createElement('div');
-        s.className = 'spark';
-        const angle = (Math.PI * 2 * i) / 18;
-        const dist = 70 + Math.random() * 120;
-        s.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
-        s.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
-        s.style.left = '50%';
-        s.style.top = '45%';
-        container.appendChild(s);
-        setTimeout(() => s.remove(), 800);
+    function clearHints() {
+      hintMeshes.forEach(m => scene.remove(m));
+      hintMeshes.length = 0;
+    }
+
+    function rebuildPieces() {
+      while (pieceGroup.children.length) pieceGroup.remove(pieceGroup.children[0]);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const mesh = createPieceMesh(p.color, p.type);
+          const pos = rcToWorld(r, c);
+          mesh.position.set(pos.x, 0.03, pos.z);
+          mesh.traverse(obj => { obj.userData = { r, c, type: 'piece' }; });
+          pieceGroup.add(mesh);
+        }
       }
     }
 
-    function showKillCam(attacker, victim, isAITeaser) {
-      const wrap = document.getElementById('board-wrap');
+    function showHints() {
+      clearHints();
+      if (!selected) { selectRing.visible = false; return; }
+      const sp = rcToWorld(selected[0], selected[1]);
+      selectRing.position.set(sp.x, 0.05, sp.z);
+      selectRing.visible = true;
+
+      for (const [mr, mc] of legalMoves) {
+        const isCap = !!board[mr][mc];
+        const geo = isCap ? new THREE.RingGeometry(0.32, 0.44, 24) : new THREE.CircleGeometry(0.14, 18);
+        const mat = new THREE.MeshBasicMaterial({ color: isCap ? 0xdc2626 : 0xd97706, side: THREE.DoubleSide });
+        const hm = new THREE.Mesh(geo, mat);
+        hm.rotation.x = -Math.PI / 2;
+        const p = rcToWorld(mr, mc);
+        hm.position.set(p.x, 0.05, p.z);
+        hm.userData = { r: mr, c: mc, type: 'tile' };
+        scene.add(hm);
+        hintMeshes.push(hm);
+      }
+    }
+
+    // Smooth Camera-Zoom Kill Cam
+    let camLerpTarget = null;
+    let camLookTarget = null;
+
+    function triggerKillCam(attacker, victim, r, c, isAITeaser) {
+      isKillCamActive = true;
+      const worldPos = rcToWorld(r, c);
+      spawnSparks(worldPos);
+
+      const savedPos = camera.position.clone();
+      const savedLook = controls.target.clone();
+      camLerpTarget = new THREE.Vector3(worldPos.x + 2.2, 2.5, worldPos.z + 2.8);
+      camLookTarget = new THREE.Vector3(worldPos.x, 0.55, worldPos.z);
+
       const ov = document.getElementById('cinema-overlay');
-      document.getElementById('duel-attacker').textContent = SYMBOLS[attacker.color][attacker.type];
-      document.getElementById('duel-victim').textContent = SYMBOLS[victim.color][victim.type];
       document.getElementById('cinema-title').textContent = isAITeaser ? 'AI KILL CAM PREVIEW' : 'VIP DIRECTOR KILL CAM';
-      document.getElementById('cinema-sub').textContent = `${ARCHETYPE[attacker.type]} executes ${ARCHETYPE[victim.type]}!`;
+      document.getElementById('cinema-sub').textContent = `${ARCHETYPE[attacker.type]} executes ${ARCHETYPE[victim.type]}`;
       document.getElementById('cinema-badge').textContent = isAITeaser
         ? 'BATTLE OF BLACKS & WHITES • Go VIP (₹149/mo · $6.99/mo)'
         : 'BATTLE OF BLACKS & WHITES • 9:16 HD Ready';
-
-      wrap.classList.add('zoom-hit');
       ov.classList.add('show');
-      spawnSparks(ov);
+
       setTimeout(() => {
         ov.classList.remove('show');
-        wrap.classList.remove('zoom-hit');
-      }, 1450);
+        camLerpTarget = savedPos;
+        camLookTarget = savedLook;
+        setTimeout(() => {
+          camLerpTarget = null;
+          camLookTarget = null;
+          isKillCamActive = false;
+        }, 700);
+      }, 1500);
     }
 
     function executeMove(fr, fc, tr, tc) {
@@ -461,17 +523,22 @@
       board[fr][fc] = null;
       if (attacker.type === 'P' && (tr === 0 || tr === 7)) attacker.type = 'Q';
 
+      selected = null;
+      legalMoves = [];
+      clearHints();
+      selectRing.visible = false;
+      rebuildPieces();
+
       const side = attacker.color === 'w' ? 'White' : 'Black';
       if (victim) {
         playTone('kill');
         addLog(`${side} ${ARCHETYPE[attacker.type]} captured ${ARCHETYPE[victim.type]}`);
-        if (attacker.color === 'b' && !isVIP) showKillCam(attacker, victim, true);
-        else if (isVIP) showKillCam(attacker, victim, false);
+        if (attacker.color === 'b' && !isVIP) triggerKillCam(attacker, victim, tr, tc, true);
+        else if (isVIP) triggerKillCam(attacker, victim, tr, tc, false);
 
         if (victim.type === 'K') {
           playTone('mate');
           gameOver = true;
-          render();
           setStatus(attacker.color === 'w' ? 'CHECKMATE! You Win!' : 'CHECKMATE! AI Wins — Army Salute!');
           return;
         }
@@ -481,18 +548,16 @@
       }
 
       turn = turn === 'w' ? 'b' : 'w';
-      selected = null; legalMoves = [];
-      render();
-
       if (turn === 'b' && !gameOver) {
         setStatus('AI (Black) is thinking...');
-        setTimeout(aiMove, 450);
+        setTimeout(aiMove, victim ? 1850 : 450);
       } else if (!gameOver) {
         setStatus('Your turn (White)');
       }
     }
 
     function aiMove() {
+      if (gameOver) return;
       const all = [];
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         if (board[r][c]?.color === 'b') {
@@ -508,47 +573,81 @@
       executeMove(pick.fr, pick.fc, pick.tr, pick.tc);
     }
 
-    function onSquareClick(r, c) {
-      if (gameOver || turn !== 'w') return;
-      const move = legalMoves.find(([mr, mc]) => mr === r && mc === c);
-      if (selected && move) { executeMove(selected[0], selected[1], r, c); return; }
-      if (board[r][c]?.color === 'w') { selected = [r, c]; legalMoves = getMoves(r, c); }
-      else { selected = null; legalMoves = []; }
-      render();
-    }
-
-    function render() {
-      const el = document.getElementById('board');
-      el.innerHTML = '';
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const sq = document.createElement('div');
-        sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-        if (selected && selected[0] === r && selected[1] === c) sq.classList.add('selected');
-        const isLegal = legalMoves.some(([mr, mc]) => mr === r && mc === c);
-        if (isLegal) sq.classList.add(board[r][c] ? 'capture-hint' : 'hint');
-        const p = board[r][c];
-        if (p) sq.textContent = SYMBOLS[p.color][p.type];
-        sq.onclick = () => onSquareClick(r, c);
-        el.appendChild(sq);
+    function initBoard() {
+      const back = ['R','N','B','Q','K','B','N','R'];
+      board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let c = 0; c < 8; c++) {
+        board[0][c] = { color: 'b', type: back[c] };
+        board[1][c] = { color: 'b', type: 'P' };
+        board[6][c] = { color: 'w', type: 'P' };
+        board[7][c] = { color: 'w', type: back[c] };
       }
+      turn = 'w'; selected = null; legalMoves = []; gameOver = false; logs = [];
+      clearHints(); selectRing.visible = false; rebuildPieces();
+      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> Match started. Drag to rotate 3D board.';
+      setStatus(isVIP ? 'VIP Cinema Active! Your turn (White).' : 'Your turn (White) — Tap a piece to move');
     }
 
-    document.getElementById('tier-btn').onclick = (e) => {
+    // Raycasting Tap / Click Detection (ignores orbit drags)
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      downPos.x = e.clientX; downPos.y = e.clientY;
+    });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (isKillCamActive || gameOver || turn !== 'w') return;
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const targets = [...hintMeshes, ...pieceGroup.children, ...tileMeshes.flat()];
+      const hits = raycaster.intersectObjects(targets, true);
+      if (!hits.length) return;
+      const { r, c } = hits[0].object.userData;
+      if (r === undefined || c === undefined) return;
+
+      const isLegal = legalMoves.some(([mr, mc]) => mr === r && mc === c);
+      if (selected && isLegal) { executeMove(selected[0], selected[1], r, c); return; }
+      if (board[r][c]?.color === 'w') {
+        selected = [r, c];
+        legalMoves = getMoves(r, c);
+        showHints();
+      } else {
+        selected = null; legalMoves = [];
+        clearHints(); selectRing.visible = false;
+      }
+    });
+
+    // UI Controls
+    document.getElementById('tier-btn').onclick = e => {
       isVIP = !isVIP;
       e.target.textContent = isVIP ? 'Tier: VIP CINEMA (Active)' : 'Tier: FREE (Click for VIP)';
       e.target.classList.toggle('vip-active', isVIP);
-      setStatus(isVIP ? 'VIP Mode ON: Kill Cams, Sparks & 9:16 Ready' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
+      setStatus(isVIP ? 'VIP Mode ON: All captures trigger 3D Kill Cam' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
     };
-    document.getElementById('biome-btn').onclick = (e) => {
+    document.getElementById('biome-btn').onclick = e => {
       biomeIdx = (biomeIdx + 1) % BIOMES.length;
       const b = BIOMES[biomeIdx];
-      document.documentElement.style.setProperty('--light-tile', b.light);
-      document.documentElement.style.setProperty('--dark-tile', b.dark);
+      scene.background.setHex(b.bg);
+      scene.fog.color.setHex(b.fog);
+      lightTileMat.color.setHex(b.lightTile);
+      darkTileMat.color.setHex(b.darkTile);
+      keyLight.color.setHex(b.key);
+      rimLight.color.setHex(b.rim);
       e.target.textContent = 'Biome: ' + b.name;
     };
-    document.getElementById('sound-btn').onclick = (e) => {
+    document.getElementById('sound-btn').onclick = e => {
       soundOn = !soundOn;
       e.target.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+    };
+    document.getElementById('cam-btn').onclick = () => {
+      camLerpTarget = defaultCamPos.clone();
+      camLookTarget = new THREE.Vector3(0, 0, 0);
+      setTimeout(() => { camLerpTarget = null; camLookTarget = null; }, 750);
     };
     document.getElementById('vip-info-btn').onclick = () => document.getElementById('vip-modal').classList.add('show');
     document.getElementById('modal-close-btn').onclick = () => document.getElementById('vip-modal').classList.remove('show');
@@ -558,11 +657,40 @@
       t.textContent = 'Tier: VIP CINEMA (Active)';
       t.classList.add('vip-active');
       document.getElementById('vip-modal').classList.remove('show');
-      setStatus('VIP Mode ON: Kill Cams, Sparks & 9:16 Ready');
+      setStatus('VIP Mode ON: All captures trigger 3D Kill Cam');
     };
     document.getElementById('reset-btn').onclick = initBoard;
 
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Animation Loop
+    function animate() {
+      requestAnimationFrame(animate);
+      if (camLerpTarget && camLookTarget) {
+        camera.position.lerp(camLerpTarget, 0.08);
+        controls.target.lerp(camLookTarget, 0.08);
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.mesh.position.add(s.vel);
+        s.vel.y -= 0.004;
+        s.life -= 0.025;
+        s.mesh.scale.setScalar(Math.max(s.life, 0.01));
+        if (s.life <= 0) {
+          sparkGroup.remove(s.mesh);
+          sparks.splice(i, 1);
+        }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
     initBoard();
+    animate();
   </script>
 </body>
 </html>
