@@ -15,7 +15,7 @@
     #canvas-wrap { position: fixed; inset: 0; }
     #vignette {
       position: fixed; inset: 0; pointer-events: none; z-index: 4;
-      background: radial-gradient(circle at 50% 54%, transparent 42%, rgba(2, 4, 8, 0.86) 100%);
+      background: radial-gradient(circle at 50% 54%, transparent 40%, rgba(2, 4, 8, 0.88) 100%);
     }
 
     #hud-top {
@@ -27,8 +27,8 @@
       pointer-events: auto;
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
       padding: 8px 13px; border-radius: 14px;
-      background: linear-gradient(180deg, rgba(22, 26, 38, 0.92), rgba(9, 12, 19, 0.95));
-      border: 1px solid rgba(218, 178, 76, 0.42);
+      background: linear-gradient(180deg, rgba(22, 26, 38, 0.94), rgba(9, 12, 19, 0.96));
+      border: 1px solid rgba(218, 178, 76, 0.45);
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       backdrop-filter: blur(12px);
     }
@@ -44,7 +44,7 @@
 
     button, select {
       background: linear-gradient(180deg, #242b3d, #171c29);
-      color: #f8fafc; border: 1px solid rgba(218, 178, 76, 0.32);
+      color: #f8fafc; border: 1px solid rgba(218, 178, 76, 0.34);
       border-radius: 9px; padding: 6px 11px; font-size: 12.5px; font-weight: 600;
       cursor: pointer; transition: all 0.14s ease;
     }
@@ -56,18 +56,18 @@
 
     #hud-bottom {
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 12;
-      display: flex; align-items: center; gap: 12px;
+      display: flex; align-items: center; gap: 10px;
       padding: 7px 16px; border-radius: 999px;
-      background: rgba(10, 13, 20, 0.88); border: 1px solid rgba(218, 178, 76, 0.3);
-      backdrop-filter: blur(10px); font-size: 12px; color: #cbd5e1; white-space: nowrap;
+      background: rgba(10, 13, 20, 0.9); border: 1px solid rgba(218, 178, 76, 0.34);
+      backdrop-filter: blur(10px); font-size: 12px; color: #e2e8f0; white-space: nowrap;
       max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
     }
-    .pill-tag { color: #f6d77f; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .pill-tag { color: #f6d77f; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 
     #killcam {
       position: fixed; inset: 0; z-index: 25; display: none; pointer-events: none;
       align-items: center; justify-content: center; flex-direction: column; gap: 8px;
-      background: radial-gradient(circle, rgba(185,28,28,0.12) 20%, rgba(0,0,0,0.84) 100%);
+      background: radial-gradient(circle, rgba(185,28,28,0.14) 20%, rgba(0,0,0,0.85) 100%);
     }
     #killcam.active { display: flex; }
     #killcam-badge {
@@ -118,14 +118,14 @@
       <button id="btn-reset">Reset</button>
     </div>
     <div class="bar">
-      <button id="btn-cam">Angle: 3/4 Face-Off</button>
+      <button id="btn-cam">Angle: Arena</button>
       <button id="btn-pgn">PGN</button>
       <button id="btn-vip" class="vip">VIP Pass (₹149 / $6.99)</button>
     </div>
   </div>
 
   <div id="hud-bottom">
-    <span class="pill-tag">Frontline</span>
+    <span class="pill-tag">Free Trial: 1 KillCam</span>
     <span id="captures">Tap any warrior to show legal moves • Captures: None yet</span>
   </div>
 
@@ -156,13 +156,12 @@
     const SQ = 1.05;
     const game = new Chess();
 
-    let isVIP = false, selectedSq = null, legalTargets = [], busy = false, camMode = 0;
+    let isVIP = false, freeKillCamLeft = 1, selectedSq = null, legalTargets = [], busy = false, camMode = 0;
 
-    // 3/4 flanking battle views so both armies are seen facing across the board
     const CAM_PRESETS = [
-      new THREE.Vector3(7.6, 5.4, 7.6),
-      new THREE.Vector3(-7.6, 5.4, 7.6),
-      new THREE.Vector3(0, 10.6, 5.8)
+      new THREE.Vector3(0, 7.6, 10.2),
+      new THREE.Vector3(3.8, 6.6, 9.5),
+      new THREE.Vector3(0, 11.2, 4.8)
     ];
     let defaultCamPos = CAM_PRESETS[0].clone();
 
@@ -181,12 +180,12 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.appendChild(renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight(0xfef3c7, 0x1e293b, 1.15);
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.75);
+    const hemi = new THREE.HemisphereLight(0xfef3c7, 0x1e293b, 1.2);
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.8);
     keyLight.position.set(6, 14, 9);
-    const rimBlack = new THREE.PointLight(0xef4444, 5.5, 18);
+    const rimBlack = new THREE.PointLight(0xef4444, 6, 18);
     rimBlack.position.set(0, 2.4, -5.8);
-    const rimWhite = new THREE.PointLight(0xfde68a, 4.5, 18);
+    const rimWhite = new THREE.PointLight(0xfde68a, 5, 18);
     rimWhite.position.set(0, 2.4, 5.8);
     scene.add(hemi, keyLight, rimBlack, rimWhite);
 
@@ -234,17 +233,22 @@
 
     const loader = new THREE.TextureLoader();
     const materials = {};
+    const ghostMaterials = {};
     for (const [key, path] of Object.entries(ASSET_PATHS)) {
       const tex = loader.load(path);
       tex.colorSpace = THREE.SRGBColorSpace;
       materials[key] = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+      ghostMaterials[key] = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, opacity: 0.16, depthWrite: false,
+        color: key.startsWith('w') ? 0xfde68a : 0xf87171
+      });
     }
 
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = shadowCanvas.height = 128;
     const sctx = shadowCanvas.getContext('2d');
     const grad = sctx.createRadialGradient(64, 64, 8, 64, 64, 60);
-    grad.addColorStop(0, 'rgba(0,0,0,0.68)');
+    grad.addColorStop(0, 'rgba(0,0,0,0.72)');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     sctx.fillStyle = grad;
     sctx.fillRect(0, 0, 128, 128);
@@ -280,30 +284,38 @@
       const key = `${piece.color}${piece.type.toUpperCase()}`;
       const h = piece.type === 'k' || piece.type === 'q' ? 1.62 : piece.type === 'p' ? 1.32 : 1.48;
 
-      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(SQ * 0.92, SQ * 0.92), shadowMat);
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(SQ * 0.96, SQ * 0.96), shadowMat);
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.y = 0.01;
       group.add(shadow);
 
-      // Front + slight back-volume card so armies read as solid facing ranks across the board
-      const geo = new THREE.PlaneGeometry(SQ * 1.02, h);
+      // Rigged card + subtle back-rim volume card for depth
+      const rig = new THREE.Group();
+      const geo = new THREE.PlaneGeometry(SQ * 1.04, h);
       geo.translate(0, h / 2, 0);
-      const frontCard = new THREE.Mesh(geo, materials[key]);
-      frontCard.userData = { square: sq, color: piece.color };
-      group.add(frontCard);
 
-      const dirRing = new THREE.Mesh(
-        new THREE.ConeGeometry(0.11, 0.24, 3),
+      const ghost = new THREE.Mesh(geo, ghostMaterials[key]);
+      ghost.position.z = piece.color === 'w' ? -0.07 : 0.07;
+      rig.add(ghost);
+
+      const sprite = new THREE.Mesh(geo, materials[key]);
+      sprite.userData = { square: sq, color: piece.color };
+      rig.add(sprite);
+
+      group.add(rig);
+
+      // Faction frontline chevron pointing toward enemy army
+      const chevron = new THREE.Mesh(
+        new THREE.ConeGeometry(0.12, 0.25, 3),
         new THREE.MeshBasicMaterial({ color: piece.color === 'w' ? 0xfde68a : 0xf87171 })
       );
-      dirRing.rotation.x = Math.PI / 2;
-      dirRing.position.set(0, 0.04, 0.44);
-      group.add(dirRing);
+      chevron.rotation.x = Math.PI / 2;
+      chevron.position.set(0, 0.04, piece.color === 'w' ? -0.44 : 0.44);
+      if (piece.color === 'b') chevron.rotation.z = Math.PI;
+      group.add(chevron);
 
-      // White faces -Z (toward Black), Black faces +Z (toward White)
-      group.rotation.y = piece.color === 'w' ? Math.PI : 0;
       group.position.copy(sqToWorld(sq));
-      group.userData = { square: sq, color: piece.color, phase: idx * 0.65, frontCard };
+      group.userData = { square: sq, color: piece.color, phase: idx * 0.65, rig };
       return group;
     }
 
@@ -367,8 +379,11 @@
       splatMat.opacity = 1;
       splatTimer = 0.6;
 
+      const allowKillCam = isVIP || isAIKill || freeKillCamLeft > 0;
+      if (!isVIP && !isAIKill && freeKillCamLeft > 0) freeKillCamLeft--;
+
       const killcam = document.getElementById('killcam');
-      if (isAIKill || isVIP) {
+      if (allowKillCam) {
         killcam.classList.add('active');
         camera.position.set(targetPos.x + 1.9, 2.35, targetPos.z + 2.8);
         camera.lookAt(targetPos.x, 0.75, targetPos.z);
@@ -467,9 +482,9 @@
       defaultCamPos = CAM_PRESETS[camMode].clone();
       camera.position.copy(defaultCamPos);
       camera.lookAt(0, 0.65, 0);
-      e.target.textContent = `Angle: ${['3/4 Face-Off', 'Opposite 3/4', 'Command'][camMode]}`;
+      e.target.textContent = `Angle: ${['Arena', '3/4 Siege', 'Command'][camMode]}`;
     });
-    document.getElementById('btn-reset').addEventListener('click', () => { game.reset(); selectedSq = null; legalTargets = []; syncBoard(); });
+    document.getElementById('btn-reset').addEventListener('click', () => { game.reset(); freeKillCamLeft = 1; selectedSq = null; legalTargets = []; syncBoard(); });
     document.getElementById('btn-vip').addEventListener('click', () => {
       isVIP = !isVIP;
       document.getElementById('btn-vip').textContent = isVIP ? 'VIP Active (KillCam On)' : 'VIP Pass (₹149 / $6.99)';
@@ -506,11 +521,16 @@
         splatMat.opacity = Math.max(0, splatTimer * 1.7);
       }
 
-      // Locked army facing: White faces -Z (toward Black), Black faces +Z (toward White)
+      // Camera-facing rigs keep all 12 warrior faces/weapons crisp; chevrons show army facing
       piecesGroup.children.forEach(group => {
-        group.rotation.y = group.userData.color === 'w' ? Math.PI : 0;
-        const breathe = 1 + Math.sin(t * 2.4 + group.userData.phase) * 0.022;
-        group.userData.frontCard.scale.set(breathe, breathe, 1);
+        const rig = group.userData.rig;
+        if (rig) {
+          const dx = camera.position.x - group.position.x;
+          const dz = camera.position.z - group.position.z;
+          rig.rotation.y = Math.atan2(dx, dz);
+          const breathe = 1 + Math.sin(t * 2.4 + group.userData.phase) * 0.02;
+          rig.scale.set(breathe, breathe, 1);
+        }
       });
 
       markersGroup.children.forEach((ring, i) => {
