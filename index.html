@@ -6,44 +6,70 @@
   <title>BATTLE OF BLACKS &amp; WHITES</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d0f14; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #07090e; color: #f5f1e8; font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
     #canvas-wrap { position: fixed; inset: 0; }
+    #vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 4;
+      background: radial-gradient(circle at 50% 52%, transparent 48%, rgba(3, 5, 9, 0.78) 100%);
+    }
     #hud {
-      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
-      pointer-events: none;
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      pointer-events: none; font-family: system-ui, -apple-system, sans-serif;
     }
     .panel {
-      pointer-events: auto; background: rgba(16, 19, 27, 0.86); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 10px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; font-size: 13px;
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(20, 24, 34, 0.92), rgba(10, 12, 18, 0.94));
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 12px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; font-size: 12.5px;
     }
+    .brand {
+      font-family: Georgia, serif; font-weight: 700; letter-spacing: 0.12em;
+      color: #f3d27a; text-transform: uppercase; font-size: 12px; padding-right: 6px;
+      border-right: 1px solid rgba(212, 175, 55, 0.25);
+    }
+    #status { color: #f8fafc; font-weight: 600; }
     button, select {
-      background: #1f2533; color: #fff; border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+      background: rgba(30, 36, 51, 0.9); color: #f8fafc;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 8px; padding: 6px 11px; font-size: 12.5px; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    button.vip { background: linear-gradient(135deg, #b45309, #f59e0b); color: #111; font-weight: 700; border: none; }
+    button:hover, select:hover { border-color: rgba(243, 210, 122, 0.75); background: rgba(42, 50, 70, 0.95); }
+    button:active { transform: scale(0.97); }
+    button.vip {
+      background: linear-gradient(135deg, #d97706, #facc15 55%, #b45309);
+      color: #0b0d12; font-weight: 800; border: 1px solid rgba(254, 240, 138, 0.7);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
     #killcam {
       position: fixed; inset: 0; z-index: 20; display: none; pointer-events: none;
       align-items: center; justify-content: center; flex-direction: column;
-      background: radial-gradient(circle, rgba(153,27,27,0.12) 20%, rgba(0,0,0,0.72) 100%);
+      background: radial-gradient(circle, rgba(153,27,27,0.16) 15%, rgba(0,0,0,0.82) 100%);
     }
     #killcam.active { display: flex; }
     #killcam-badge {
-      background: rgba(127,29,29,0.92); border: 1px solid #fca5a5; padding: 8px 18px;
-      border-radius: 999px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      background: linear-gradient(135deg, #7f1d1d, #450a0a); border: 1px solid #f87171;
+      padding: 10px 22px; border-radius: 999px; font-weight: 900; letter-spacing: 0.14em;
+      text-transform: uppercase; box-shadow: 0 0 30px rgba(220, 38, 38, 0.55);
     }
     #modal {
       position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
-      background: rgba(0,0,0,0.72); padding: 16px;
+      background: rgba(0,0,0,0.78); backdrop-filter: blur(6px); padding: 16px;
     }
     #modal.open { display: flex; }
     .modal-card {
-      width: 100%; max-width: 420px; background: #141822; border: 1px solid rgba(255,255,255,0.18);
-      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      width: 100%; max-width: 430px;
+      background: linear-gradient(180deg, #171c28, #0e121a);
+      border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
     }
     textarea {
-      width: 100%; height: 110px; background: #0c0f16; color: #e5e7eb;
-      border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 8px; font-size: 12px;
+      width: 100%; height: 115px; background: #090c12; color: #f1f5f9;
+      border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 8px; padding: 10px; font-size: 12px;
     }
   </style>
   <script type="importmap">
@@ -57,9 +83,11 @@
 </head>
 <body>
   <div id="canvas-wrap"></div>
+  <div id="vignette"></div>
 
   <div id="hud">
     <div class="panel">
+      <span class="brand">BBW</span>
       <strong id="status">White to move</strong>
       <select id="biome">
         <option value="colosseum">Colosseum Dust</option>
@@ -110,12 +138,13 @@
 
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x11151f);
+    scene.background = new THREE.Color(0x0c1018);
+    scene.fog = new THREE.FogExp2(0x0c1018, 0.035);
 
-    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 120);
-    const defaultCamPos = new THREE.Vector3(0, 8.2, 8.6);
+    const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 120);
+    const defaultCamPos = new THREE.Vector3(9.4, 7.6, 0);
     camera.position.copy(defaultCamPos);
-    camera.lookAt(0, 0.5, 0);
+    camera.lookAt(0, 0.65, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(innerWidth, innerHeight);
@@ -123,21 +152,28 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.appendChild(renderer.domElement);
 
-    const ambLight = new THREE.AmbientLight(0xffffff, 1.05);
-    const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.6);
-    dirLight.position.set(6, 12, 7);
-    scene.add(ambLight, dirLight);
+    const ambLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+    const keyLight = new THREE.DirectionalLight(0xfff1d0, 1.8);
+    keyLight.position.set(7, 13, 6);
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.7);
+    rimLight.position.set(-9, 6, -6);
+    scene.add(ambLight, keyLight, rimLight);
 
-    // Board + biome tiles
+    // Gilded board frame + 8x8 tiles
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.55, roughness: 0.35 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(SQ * 8.55, 0.34, SQ * 8.55), frameMat);
+    frame.position.y = -0.22;
+    scene.add(frame);
+
     const boardGroup = new THREE.Group();
     const tiles = [];
-    const tileGeo = new THREE.BoxGeometry(SQ, 0.28, SQ);
+    const tileGeo = new THREE.BoxGeometry(SQ, 0.24, SQ);
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const isLight = (r + c) % 2 === 0;
-        const mat = new THREE.MeshStandardMaterial({ color: isLight ? 0xd6cfc2 : 0x2b313d, roughness: 0.75 });
+        const mat = new THREE.MeshStandardMaterial({ color: isLight ? 0xd6cfc2 : 0x262c38, roughness: 0.72 });
         const tile = new THREE.Mesh(tileGeo, mat);
-        tile.position.set((c - 3.5) * SQ, -0.14, (r - 3.5) * SQ);
+        tile.position.set((c - 3.5) * SQ, -0.12, (r - 3.5) * SQ);
         tile.userData = { square: `${'abcdefgh'[c]}${8 - r}`, isLight };
         boardGroup.add(tile);
         tiles.push(tile);
@@ -147,15 +183,16 @@
 
     function applyBiome(name) {
       if (name === 'frost') {
-        scene.background = new THREE.Color(0x0c1926);
-        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xcfe6f5 : 0x1e3a52));
+        scene.background = new THREE.Color(0x091522);
+        scene.fog.color.setHex(0x091522);
+        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xc8e1f0 : 0x193247));
       } else {
-        scene.background = new THREE.Color(0x11151f);
-        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xd6cfc2 : 0x2b313d));
+        scene.background = new THREE.Color(0x0c1018);
+        scene.fog.color.setHex(0x0c1018);
+        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xd6cfc2 : 0x262c38));
       }
     }
 
-    // Load all 12 PNG warrior sprites (boots grounded, no pedestals)
     const loader = new THREE.TextureLoader();
     const materials = {};
     for (const [key, path] of Object.entries(ASSET_PATHS)) {
@@ -172,7 +209,6 @@
     const piecesGroup = new THREE.Group();
     scene.add(piecesGroup);
 
-    // Combat FX meshes (sword slash arc + crimson splatter particles)
     const slashGeo = new THREE.RingGeometry(0.35, 0.72, 20, 1, -1.1, 2.2);
     const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
     const slashMesh = new THREE.Mesh(slashGeo, slashMat);
@@ -203,7 +239,9 @@
       geo.translate(0, h / 2, 0);
       const mesh = new THREE.Mesh(geo, materials[key]);
       mesh.position.copy(sqToWorld(sq));
-      mesh.userData = { square: sq };
+      mesh.userData = { square: sq, color: piece.color };
+      // Face-off: White faces -X (toward Black), Black faces +X (toward White)
+      mesh.rotation.y = piece.color === 'w' ? -Math.PI / 2 : Math.PI / 2;
       return mesh;
     }
 
@@ -223,10 +261,10 @@
     }
 
     function updateHighlights() {
+      const frost = document.getElementById('biome').value === 'frost';
       tiles.forEach(t => {
         const sq = t.userData.square;
-        const base = t.userData.isLight ? (document.getElementById('biome').value === 'frost' ? 0xcfe6f5 : 0xd6cfc2)
-                                          : (document.getElementById('biome').value === 'frost' ? 0x1e3a52 : 0x2b313d);
+        const base = t.userData.isLight ? (frost ? 0xc8e1f0 : 0xd6cfc2) : (frost ? 0x193247 : 0x262c38);
         t.material.color.setHex(base);
         if (sq === selectedSq) t.material.color.setHex(0xf59e0b);
         else if (legalTargets.includes(sq)) t.material.color.setHex(0x22c55e);
@@ -256,12 +294,12 @@
       const killcam = document.getElementById('killcam');
       if (isAIKill || isVIP) {
         killcam.classList.add('active');
-        camera.position.set(targetPos.x + 1.8, 2.3, targetPos.z + 2.4);
+        camera.position.set(targetPos.x + 2.1, 2.3, targetPos.z + 2.1);
         camera.lookAt(targetPos.x, 0.7, targetPos.z);
         setTimeout(() => {
           killcam.classList.remove('active');
           camera.position.copy(defaultCamPos);
-          camera.lookAt(0, 0.5, 0);
+          camera.lookAt(0, 0.65, 0);
         }, 680);
       }
     }
@@ -421,9 +459,10 @@
         splatMat.opacity = Math.max(0, splatTimer * 1.8);
       }
 
-      // Billboard sprites toward camera so warriors stay crisp on mobile
+      // Keep armies facing across the board (no camera lookAt lock)
       piecesGroup.children.forEach(mesh => {
-        mesh.lookAt(camera.position.x, mesh.position.y, camera.position.z);
+        const targetYaw = mesh.userData.color === 'w' ? -Math.PI / 2 : Math.PI / 2;
+        mesh.rotation.y = targetYaw;
       });
 
       renderer.render(scene, camera);
