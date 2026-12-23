@@ -18,7 +18,6 @@
       background: radial-gradient(circle at 50% 54%, transparent 42%, rgba(2, 4, 8, 0.86) 100%);
     }
 
-    /* Top War-Room Bar */
     #hud-top {
       position: fixed; top: 12px; left: 12px; right: 12px; z-index: 12;
       display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
@@ -39,12 +38,9 @@
       font-family: Georgia, 'Times New Roman', serif; font-weight: 700;
       letter-spacing: 0.14em; font-size: 12px; color: #f6d77f;
     }
-    .turn-dot {
-      width: 9px; height: 9px; border-radius: 50%;
-      background: #f8fafc; box-shadow: 0 0 10px #f8fafc;
-    }
+    .turn-dot { width: 9px; height: 9px; border-radius: 50%; background: #f8fafc; box-shadow: 0 0 10px #f8fafc; }
     .turn-dot.black { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
-    #status { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
+    #status { font-size: 13px; font-weight: 700; color: #fff; }
 
     button, select {
       background: linear-gradient(180deg, #242b3d, #171c29);
@@ -52,18 +48,12 @@
       border-radius: 9px; padding: 6px 11px; font-size: 12.5px; font-weight: 600;
       cursor: pointer; transition: all 0.14s ease;
     }
-    button:hover, select:hover {
-      border-color: #f6d77f; transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(218, 178, 76, 0.18);
-    }
-    button:active { transform: translateY(0) scale(0.97); }
+    button:hover, select:hover { border-color: #f6d77f; transform: translateY(-1px); }
     button.vip {
       background: linear-gradient(135deg, #b45309, #fbbf24 52%, #92400e);
       color: #090b10; font-weight: 800; border: 1px solid #fef08a;
-      box-shadow: 0 0 22px rgba(245, 158, 11, 0.35);
     }
 
-    /* Bottom Tactical Strip */
     #hud-bottom {
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 12;
       display: flex; align-items: center; gap: 12px;
@@ -74,7 +64,6 @@
     }
     .pill-tag { color: #f6d77f; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 
-    /* Kill Cam Overlay */
     #killcam {
       position: fixed; inset: 0; z-index: 25; display: none; pointer-events: none;
       align-items: center; justify-content: center; flex-direction: column; gap: 8px;
@@ -86,10 +75,8 @@
       background: linear-gradient(135deg, #991b1b, #450a0a);
       border: 1px solid #fca5a5; color: #fff;
       font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
-      box-shadow: 0 0 36px rgba(239, 68, 68, 0.65);
     }
 
-    /* PGN Modal */
     #modal {
       position: fixed; inset: 0; z-index: 35; display: none; align-items: center; justify-content: center;
       background: rgba(0,0,0,0.78); backdrop-filter: blur(6px); padding: 16px;
@@ -122,10 +109,7 @@
 
   <div id="hud-top">
     <div class="bar">
-      <div class="crest">
-        <span id="turn-dot" class="turn-dot"></span>
-        <span>BBW</span>
-      </div>
+      <div class="crest"><span id="turn-dot" class="turn-dot"></span><span>BBW</span></div>
       <span id="status">White to move</span>
       <select id="biome">
         <option value="colosseum">Colosseum Dust</option>
@@ -134,7 +118,7 @@
       <button id="btn-reset">Reset</button>
     </div>
     <div class="bar">
-      <button id="btn-cam">Angle: Arena</button>
+      <button id="btn-cam">Angle: 3/4 Face-Off</button>
       <button id="btn-pgn">PGN</button>
       <button id="btn-vip" class="vip">VIP Pass (₹149 / $6.99)</button>
     </div>
@@ -145,9 +129,7 @@
     <span id="captures">Tap any warrior to show legal moves • Captures: None yet</span>
   </div>
 
-  <div id="killcam">
-    <div id="killcam-badge">Kill Cam • Execution</div>
-  </div>
+  <div id="killcam"><div id="killcam-badge">Kill Cam • Execution</div></div>
 
   <div id="modal">
     <div class="modal-card">
@@ -174,16 +156,13 @@
     const SQ = 1.05;
     const game = new Chess();
 
-    let isVIP = false;
-    let selectedSq = null;
-    let legalTargets = [];
-    let busy = false;
-    let camMode = 0;
+    let isVIP = false, selectedSq = null, legalTargets = [], busy = false, camMode = 0;
 
+    // 3/4 flanking battle views so both armies are seen facing across the board
     const CAM_PRESETS = [
-      new THREE.Vector3(0, 7.6, 10.2),   // Classic White-bottom arena view
-      new THREE.Vector3(4.8, 6.4, 9.2),   // 3/4 flanking battle view
-      new THREE.Vector3(0, 11.4, 4.4)   // Tactical high command
+      new THREE.Vector3(7.6, 5.4, 7.6),
+      new THREE.Vector3(-7.6, 5.4, 7.6),
+      new THREE.Vector3(0, 10.6, 5.8)
     ];
     let defaultCamPos = CAM_PRESETS[0].clone();
 
@@ -202,7 +181,6 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.appendChild(renderer.domElement);
 
-    // Dramatic arena lighting
     const hemi = new THREE.HemisphereLight(0xfef3c7, 0x1e293b, 1.15);
     const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.75);
     keyLight.position.set(6, 14, 9);
@@ -212,7 +190,6 @@
     rimWhite.position.set(0, 2.4, 5.8);
     scene.add(hemi, keyLight, rimBlack, rimWhite);
 
-    // Colosseum floor & carved border
     const arenaFloor = new THREE.Mesh(
       new THREE.CylinderGeometry(13.5, 14.2, 0.5, 48),
       new THREE.MeshStandardMaterial({ color: 0x141822, roughness: 0.85, metalness: 0.2 })
@@ -232,12 +209,10 @@
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const isLight = (r + c) % 2 === 0;
-        const mat = new THREE.MeshStandardMaterial({
-          color: isLight ? 0xd9d1c3 : 0x242a37,
-          roughness: 0.72,
-          metalness: 0.12
-        });
-        const tile = new THREE.Mesh(tileGeo, mat);
+        const tile = new THREE.Mesh(
+          tileGeo,
+          new THREE.MeshStandardMaterial({ color: isLight ? 0xd9d1c3 : 0x242a37, roughness: 0.72, metalness: 0.12 })
+        );
         tile.position.set((c - 3.5) * SQ, -0.11, (r - 3.5) * SQ);
         tile.userData = { square: `${'abcdefgh'[c]}${8 - r}`, isLight };
         scene.add(tile);
@@ -245,20 +220,15 @@
       }
     }
 
-    // Glowing legal-move rings on squares
     const markersGroup = new THREE.Group();
     scene.add(markersGroup);
     const markerGeo = new THREE.RingGeometry(0.24, 0.42, 24);
     markerGeo.rotateX(-Math.PI / 2);
 
     function applyBiome(name) {
-      if (name === 'frost') {
-        scene.background = new THREE.Color(0x071320);
-        scene.fog.color.setHex(0x071320);
-      } else {
-        scene.background = new THREE.Color(0x090c14);
-        scene.fog.color.setHex(0x090c14);
-      }
+      const hex = name === 'frost' ? 0x071320 : 0x090c14;
+      scene.background = new THREE.Color(hex);
+      scene.fog.color.setHex(hex);
       updateHighlights();
     }
 
@@ -267,12 +237,7 @@
     for (const [key, path] of Object.entries(ASSET_PATHS)) {
       const tex = loader.load(path);
       tex.colorSpace = THREE.SRGBColorSpace;
-      materials[key] = new THREE.MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        alphaTest: 0.35,
-        side: THREE.DoubleSide
-      });
+      materials[key] = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
     }
 
     const shadowCanvas = document.createElement('canvas');
@@ -283,16 +248,11 @@
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     sctx.fillStyle = grad;
     sctx.fillRect(0, 0, 128, 128);
-    const shadowMat = new THREE.MeshBasicMaterial({
-      map: new THREE.CanvasTexture(shadowCanvas),
-      transparent: true,
-      depthWrite: false
-    });
+    const shadowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false });
 
     const piecesGroup = new THREE.Group();
     scene.add(piecesGroup);
 
-    // Slash & crimson blood FX
     const slashGeo = new THREE.RingGeometry(0.35, 0.78, 24, 1, -1.1, 2.2);
     const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
     const slashMesh = new THREE.Mesh(slashGeo, slashMat);
@@ -325,23 +285,25 @@
       shadow.position.y = 0.01;
       group.add(shadow);
 
+      // Front + slight back-volume card so armies read as solid facing ranks across the board
       const geo = new THREE.PlaneGeometry(SQ * 1.02, h);
       geo.translate(0, h / 2, 0);
-      const sprite = new THREE.Mesh(geo, materials[key]);
-      sprite.userData = { square: sq, color: piece.color };
-      group.add(sprite);
+      const frontCard = new THREE.Mesh(geo, materials[key]);
+      frontCard.userData = { square: sq, color: piece.color };
+      group.add(frontCard);
 
       const dirRing = new THREE.Mesh(
         new THREE.ConeGeometry(0.11, 0.24, 3),
         new THREE.MeshBasicMaterial({ color: piece.color === 'w' ? 0xfde68a : 0xf87171 })
       );
       dirRing.rotation.x = Math.PI / 2;
-      dirRing.position.set(0, 0.04, piece.color === 'w' ? -0.44 : 0.44);
-      if (piece.color === 'b') dirRing.rotation.z = Math.PI;
+      dirRing.position.set(0, 0.04, 0.44);
       group.add(dirRing);
 
+      // White faces -Z (toward Black), Black faces +Z (toward White)
+      group.rotation.y = piece.color === 'w' ? Math.PI : 0;
       group.position.copy(sqToWorld(sq));
-      group.userData = { square: sq, color: piece.color, phase: idx * 0.65, sprite };
+      group.userData = { square: sq, color: piece.color, phase: idx * 0.65, frontCard };
       return group;
     }
 
@@ -364,25 +326,17 @@
     function updateHighlights() {
       const frost = document.getElementById('biome').value === 'frost';
       while (markersGroup.children.length) markersGroup.remove(markersGroup.children[0]);
-
       tiles.forEach(t => {
         const sq = t.userData.square;
         const base = t.userData.isLight ? (frost ? 0xc8e3f2 : 0xd9d1c3) : (frost ? 0x183248 : 0x242a37);
-        t.material.color.setHex(base);
-        if (sq === selectedSq) t.material.color.setHex(0xf59e0b);
+        t.material.color.setHex(sq === selectedSq ? 0xf59e0b : base);
       });
-
       legalTargets.forEach(sq => {
         const pos = sqToWorld(sq);
         const isCapture = Boolean(game.get(sq));
         const ring = new THREE.Mesh(
           markerGeo,
-          new THREE.MeshBasicMaterial({
-            color: isCapture ? 0xef4444 : 0x22c55e,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.92
-          })
+          new THREE.MeshBasicMaterial({ color: isCapture ? 0xef4444 : 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
         );
         ring.position.set(pos.x, 0.03, pos.z);
         markersGroup.add(ring);
@@ -393,22 +347,17 @@
       const dot = document.getElementById('turn-dot');
       const status = document.getElementById('status');
       dot.classList.toggle('black', game.turn() === 'b');
-
       if (game.isCheckmate()) status.textContent = `Checkmate • ${game.turn() === 'w' ? 'Black' : 'White'} Wins`;
       else if (game.isDraw()) status.textContent = 'Draw';
       else status.textContent = `${game.turn() === 'w' ? 'White' : 'Black'} to move${game.inCheck() ? ' • CHECK' : ''}`;
 
-      const hist = game.history({ verbose: true });
-      const caps = hist.filter(m => m.captured).map(m => `${m.color === 'w' ? 'W' : 'B'}×${m.captured.toUpperCase()}`);
-      document.getElementById('captures').textContent = caps.length
-        ? `Captures: ${caps.slice(-6).join(' ')}`
-        : 'Tap any warrior to show legal moves • Captures: None yet';
+      const caps = game.history({ verbose: true }).filter(m => m.captured).map(m => `${m.color === 'w' ? 'W' : 'B'}×${m.captured.toUpperCase()}`);
+      document.getElementById('captures').textContent = caps.length ? `Captures: ${caps.slice(-6).join(' ')}` : 'Tap any warrior to show legal moves • Captures: None yet';
     }
 
     function triggerFX(targetPos, isAIKill) {
       slashMesh.position.set(targetPos.x, 0.78, targetPos.z);
       slashMat.opacity = 0.95;
-
       const attr = splatGeo.getAttribute('position');
       for (let i = 0; i < splatCount; i++) {
         attr.setXYZ(i, targetPos.x, 0.72, targetPos.z);
@@ -433,38 +382,27 @@
 
     async function animateAndCommit(moveObj, isAI) {
       busy = true;
-      const fromPos = sqToWorld(moveObj.from);
-      const toPos = sqToWorld(moveObj.to);
+      const fromPos = sqToWorld(moveObj.from), toPos = sqToWorld(moveObj.to);
       const attacker = piecesGroup.children.find(g => g.userData.square === moveObj.from);
-      const isCapture = Boolean(moveObj.captured);
-
       if (attacker) {
         for (let i = 1; i <= 8; i++) {
           attacker.position.lerpVectors(fromPos, toPos, i / 8);
           await new Promise(r => setTimeout(r, 22));
         }
-        if (isCapture) {
+        if (moveObj.captured) {
           triggerFX(toPos, isAI);
           await new Promise(r => setTimeout(r, 200));
         }
       }
-
       game.move({ from: moveObj.from, to: moveObj.to, promotion: 'q' });
-      selectedSq = null;
-      legalTargets = [];
+      selectedSq = null; legalTargets = [];
       syncBoard();
       busy = false;
     }
 
     function evaluateBoard() {
       let score = 0;
-      for (const row of game.board()) {
-        for (const p of row) {
-          if (!p) continue;
-          const v = PIECE_VALUES[p.type] || 0;
-          score += p.color === 'b' ? v : -v;
-        }
-      }
+      for (const row of game.board()) for (const p of row) if (p) score += p.color === 'b' ? PIECE_VALUES[p.type] : -PIECE_VALUES[p.type];
       return score;
     }
 
@@ -473,23 +411,11 @@
       const moves = game.moves({ verbose: true });
       if (maximizing) {
         let best = -Infinity;
-        for (const m of moves) {
-          game.move(m);
-          best = Math.max(best, minimax(depth - 1, alpha, beta, false));
-          game.undo();
-          alpha = Math.max(alpha, best);
-          if (beta <= alpha) break;
-        }
+        for (const m of moves) { game.move(m); best = Math.max(best, minimax(depth - 1, alpha, beta, false)); game.undo(); alpha = Math.max(alpha, best); if (beta <= alpha) break; }
         return best;
       }
       let best = Infinity;
-      for (const m of moves) {
-        game.move(m);
-        best = Math.min(best, minimax(depth - 1, alpha, beta, true));
-        game.undo();
-        beta = Math.min(beta, best);
-        if (beta <= alpha) break;
-      }
+      for (const m of moves) { game.move(m); best = Math.min(best, minimax(depth - 1, alpha, beta, true)); game.undo(); beta = Math.min(beta, best); if (beta <= alpha) break; }
       return best;
     }
 
@@ -498,66 +424,40 @@
       const moves = game.moves({ verbose: true });
       if (!moves.length) return;
       let bestMove = moves[0], bestScore = -Infinity;
-      for (const m of moves) {
-        game.move(m);
-        const s = minimax(2, -Infinity, Infinity, false);
-        game.undo();
-        if (s > bestScore) { bestScore = s; bestMove = m; }
-      }
+      for (const m of moves) { game.move(m); const s = minimax(2, -Infinity, Infinity, false); game.undo(); if (s > bestScore) { bestScore = s; bestMove = m; } }
       await animateAndCommit(bestMove, true);
     }
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-
-    function resolveSquareFromPointer(e) {
+    renderer.domElement.addEventListener('pointerdown', async (e) => {
+      if (busy || game.turn() !== 'w' || game.isGameOver()) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      // 1) Check warrior sprites FIRST so tapping on a soldier's helmet/shield selects it
-      const pieceHits = raycaster.intersectObjects(piecesGroup.children, true);
-      for (const hit of pieceHits) {
+      let sq = null;
+      for (const hit of raycaster.intersectObjects(piecesGroup.children, true)) {
         let obj = hit.object;
         while (obj && !obj.userData?.square) obj = obj.parent;
-        const sq = obj?.userData?.square;
-        if (sq) {
-          // If a White piece is already selected and this is a legal capture target, move there
-          if (selectedSq && legalTargets.includes(sq)) return sq;
-          const piece = game.get(sq);
-          if (piece && piece.color === 'w') return sq;
-        }
+        const cand = obj?.userData?.square;
+        if (cand && ((selectedSq && legalTargets.includes(cand)) || game.get(cand)?.color === 'w')) { sq = cand; break; }
       }
-
-      // 2) Fallback to board tiles
-      const tileHits = raycaster.intersectObjects(tiles, false);
-      if (tileHits.length) return tileHits[0].object.userData.square;
-      return null;
-    }
-
-    renderer.domElement.addEventListener('pointerdown', async (e) => {
-      if (busy || game.turn() !== 'w' || game.isGameOver()) return;
-      const sq = resolveSquareFromPointer(e);
+      if (!sq) {
+        const th = raycaster.intersectObjects(tiles, false);
+        if (th.length) sq = th[0].object.userData.square;
+      }
       if (!sq) return;
 
       if (selectedSq && legalTargets.includes(sq)) {
         const moveObj = game.moves({ square: selectedSq, verbose: true }).find(m => m.to === sq);
-        if (moveObj) {
-          await animateAndCommit(moveObj, false);
-          await runAIMove();
-        }
+        if (moveObj) { await animateAndCommit(moveObj, false); await runAIMove(); }
         return;
       }
-
       const piece = game.get(sq);
-      if (piece && piece.color === 'w') {
-        selectedSq = sq;
-        legalTargets = game.moves({ square: sq, verbose: true }).map(m => m.to);
-      } else {
-        selectedSq = null;
-        legalTargets = [];
-      }
+      if (piece && piece.color === 'w') { selectedSq = sq; legalTargets = game.moves({ square: sq, verbose: true }).map(m => m.to); }
+      else { selectedSq = null; legalTargets = []; }
       updateHighlights();
     });
 
@@ -567,18 +467,15 @@
       defaultCamPos = CAM_PRESETS[camMode].clone();
       camera.position.copy(defaultCamPos);
       camera.lookAt(0, 0.65, 0);
-      e.target.textContent = `Angle: ${['Arena', '3/4 Siege', 'Command'][camMode]}`;
+      e.target.textContent = `Angle: ${['3/4 Face-Off', 'Opposite 3/4', 'Command'][camMode]}`;
     });
-    document.getElementById('btn-reset').addEventListener('click', () => {
-      game.reset(); selectedSq = null; legalTargets = []; syncBoard();
-    });
+    document.getElementById('btn-reset').addEventListener('click', () => { game.reset(); selectedSq = null; legalTargets = []; syncBoard(); });
     document.getElementById('btn-vip').addEventListener('click', () => {
       isVIP = !isVIP;
       document.getElementById('btn-vip').textContent = isVIP ? 'VIP Active (KillCam On)' : 'VIP Pass (₹149 / $6.99)';
     });
 
-    const modal = document.getElementById('modal');
-    const modalText = document.getElementById('modal-text');
+    const modal = document.getElementById('modal'), modalText = document.getElementById('modal-text');
     document.getElementById('btn-pgn').addEventListener('click', () => { modalText.value = game.pgn(); modal.classList.add('open'); });
     document.getElementById('btn-close').addEventListener('click', () => modal.classList.remove('open'));
     document.getElementById('btn-import').addEventListener('click', () => {
@@ -595,13 +492,9 @@
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const t = clock.elapsedTime;
+      const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
 
-      if (slashMat.opacity > 0) {
-        slashMesh.rotation.z += dt * 18;
-        slashMat.opacity = Math.max(0, slashMat.opacity - dt * 3.6);
-      }
+      if (slashMat.opacity > 0) { slashMesh.rotation.z += dt * 18; slashMat.opacity = Math.max(0, slashMat.opacity - dt * 3.6); }
       if (splatTimer > 0) {
         splatTimer -= dt;
         const attr = splatGeo.getAttribute('position');
@@ -613,21 +506,13 @@
         splatMat.opacity = Math.max(0, splatTimer * 1.7);
       }
 
-      // Billboard sprites toward camera with subtle battle lean & breathing
+      // Locked army facing: White faces -Z (toward Black), Black faces +Z (toward White)
       piecesGroup.children.forEach(group => {
-        const sprite = group.userData.sprite;
-        if (sprite) {
-          const dx = camera.position.x - group.position.x;
-          const dz = camera.position.z - group.position.z;
-          sprite.rotation.order = 'YXZ';
-          sprite.rotation.y = Math.atan2(dx, dz);
-          sprite.rotation.x = group.userData.color === 'w' ? -0.05 : 0.05;
-          const breathe = 1 + Math.sin(t * 2.4 + group.userData.phase) * 0.022;
-          sprite.scale.set(breathe, breathe, 1);
-        }
+        group.rotation.y = group.userData.color === 'w' ? Math.PI : 0;
+        const breathe = 1 + Math.sin(t * 2.4 + group.userData.phase) * 0.022;
+        group.userData.frontCard.scale.set(breathe, breathe, 1);
       });
 
-      // Pulse legal-move rings
       markersGroup.children.forEach((ring, i) => {
         const pulse = 1 + Math.sin(t * 5 + i) * 0.08;
         ring.scale.set(pulse, pulse, 1);
