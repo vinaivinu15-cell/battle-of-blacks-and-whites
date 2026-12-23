@@ -10,6 +10,7 @@
       width: 100%; height: 100%; overflow: hidden;
       background: #06080d; color: #f5f1e8;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      touch-action: none;
     }
     #canvas-wrap { position: fixed; inset: 0; }
     #vignette {
@@ -69,6 +70,7 @@
       padding: 7px 16px; border-radius: 999px;
       background: rgba(10, 13, 20, 0.88); border: 1px solid rgba(218, 178, 76, 0.3);
       backdrop-filter: blur(10px); font-size: 12px; color: #cbd5e1; white-space: nowrap;
+      max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
     }
     .pill-tag { color: #f6d77f; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 
@@ -140,7 +142,7 @@
 
   <div id="hud-bottom">
     <span class="pill-tag">Frontline</span>
-    <span id="captures">Captures: None yet</span>
+    <span id="captures">Tap any warrior to show legal moves • Captures: None yet</span>
   </div>
 
   <div id="killcam">
@@ -243,19 +245,23 @@
       }
     }
 
+    // Glowing legal-move rings on squares
+    const markersGroup = new THREE.Group();
+    scene.add(markersGroup);
+    const markerGeo = new THREE.RingGeometry(0.24, 0.42, 24);
+    markerGeo.rotateX(-Math.PI / 2);
+
     function applyBiome(name) {
       if (name === 'frost') {
         scene.background = new THREE.Color(0x071320);
         scene.fog.color.setHex(0x071320);
-        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xc8e3f2 : 0x183248));
       } else {
         scene.background = new THREE.Color(0x090c14);
         scene.fog.color.setHex(0x090c14);
-        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xd9d1c3 : 0x242a37));
       }
+      updateHighlights();
     }
 
-    // Texture loader + soft ground contact shadow texture
     const loader = new THREE.TextureLoader();
     const materials = {};
     for (const [key, path] of Object.entries(ASSET_PATHS)) {
@@ -314,20 +320,17 @@
       const key = `${piece.color}${piece.type.toUpperCase()}`;
       const h = piece.type === 'k' || piece.type === 'q' ? 1.62 : piece.type === 'p' ? 1.32 : 1.48;
 
-      // Ground contact shadow (no pedestal ring)
       const shadow = new THREE.Mesh(new THREE.PlaneGeometry(SQ * 0.92, SQ * 0.92), shadowMat);
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.y = 0.01;
       group.add(shadow);
 
-      // Front warrior card
       const geo = new THREE.PlaneGeometry(SQ * 1.02, h);
       geo.translate(0, h / 2, 0);
       const sprite = new THREE.Mesh(geo, materials[key]);
-      // Subtle faction tint rim: White slightly crisp ivory, Black slightly deeper obsidian
+      sprite.userData = { square: sq, color: piece.color };
       group.add(sprite);
 
-      // Subtle army chevron indicator on the ground edge (front = enemy direction)
       const dirRing = new THREE.Mesh(
         new THREE.ConeGeometry(0.11, 0.24, 3),
         new THREE.MeshBasicMaterial({ color: piece.color === 'w' ? 0xfde68a : 0xf87171 })
@@ -360,12 +363,29 @@
 
     function updateHighlights() {
       const frost = document.getElementById('biome').value === 'frost';
+      while (markersGroup.children.length) markersGroup.remove(markersGroup.children[0]);
+
       tiles.forEach(t => {
         const sq = t.userData.square;
         const base = t.userData.isLight ? (frost ? 0xc8e3f2 : 0xd9d1c3) : (frost ? 0x183248 : 0x242a37);
         t.material.color.setHex(base);
         if (sq === selectedSq) t.material.color.setHex(0xf59e0b);
-        else if (legalTargets.includes(sq)) t.material.color.setHex(0x22c55e);
+      });
+
+      legalTargets.forEach(sq => {
+        const pos = sqToWorld(sq);
+        const isCapture = Boolean(game.get(sq));
+        const ring = new THREE.Mesh(
+          markerGeo,
+          new THREE.MeshBasicMaterial({
+            color: isCapture ? 0xef4444 : 0x22c55e,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.92
+          })
+        );
+        ring.position.set(pos.x, 0.03, pos.z);
+        markersGroup.add(ring);
       });
     }
 
@@ -380,7 +400,9 @@
 
       const hist = game.history({ verbose: true });
       const caps = hist.filter(m => m.captured).map(m => `${m.color === 'w' ? 'W' : 'B'}×${m.captured.toUpperCase()}`);
-      document.getElementById('captures').textContent = caps.length ? `Captures: ${caps.slice(-6).join(' ')}` : 'Captures: None yet';
+      document.getElementById('captures').textContent = caps.length
+        ? `Captures: ${caps.slice(-6).join(' ')}`
+        : 'Tap any warrior to show legal moves • Captures: None yet';
     }
 
     function triggerFX(targetPos, isAIKill) {
@@ -487,16 +509,37 @@
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    renderer.domElement.addEventListener('pointerdown', async (e) => {
-      if (busy || game.turn() !== 'w' || game.isGameOver()) return;
+
+    function resolveSquareFromPointer(e) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      const hits = raycaster.intersectObjects(tiles, false);
-      if (!hits.length) return;
-      const sq = hits[0].object.userData.square;
+      // 1) Check warrior sprites FIRST so tapping on a soldier's helmet/shield selects it
+      const pieceHits = raycaster.intersectObjects(piecesGroup.children, true);
+      for (const hit of pieceHits) {
+        let obj = hit.object;
+        while (obj && !obj.userData?.square) obj = obj.parent;
+        const sq = obj?.userData?.square;
+        if (sq) {
+          // If a White piece is already selected and this is a legal capture target, move there
+          if (selectedSq && legalTargets.includes(sq)) return sq;
+          const piece = game.get(sq);
+          if (piece && piece.color === 'w') return sq;
+        }
+      }
+
+      // 2) Fallback to board tiles
+      const tileHits = raycaster.intersectObjects(tiles, false);
+      if (tileHits.length) return tileHits[0].object.userData.square;
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', async (e) => {
+      if (busy || game.turn() !== 'w' || game.isGameOver()) return;
+      const sq = resolveSquareFromPointer(e);
+      if (!sq) return;
 
       if (selectedSq && legalTargets.includes(sq)) {
         const moveObj = game.moves({ square: selectedSq, verbose: true }).find(m => m.to === sq);
@@ -570,16 +613,24 @@
         splatMat.opacity = Math.max(0, splatTimer * 1.7);
       }
 
-      // Warriors face camera cleanly so they never squash edge-on, with subtle idle breathing
+      // Billboard sprites toward camera with subtle battle lean & breathing
       piecesGroup.children.forEach(group => {
         const sprite = group.userData.sprite;
         if (sprite) {
           const dx = camera.position.x - group.position.x;
           const dz = camera.position.z - group.position.z;
+          sprite.rotation.order = 'YXZ';
           sprite.rotation.y = Math.atan2(dx, dz);
+          sprite.rotation.x = group.userData.color === 'w' ? -0.05 : 0.05;
           const breathe = 1 + Math.sin(t * 2.4 + group.userData.phase) * 0.022;
           sprite.scale.set(breathe, breathe, 1);
         }
+      });
+
+      // Pulse legal-move rings
+      markersGroup.children.forEach((ring, i) => {
+        const pulse = 1 + Math.sin(t * 5 + i) * 0.08;
+        ring.scale.set(pulse, pulse, 1);
       });
 
       renderer.render(scene, camera);
