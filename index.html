@@ -3,647 +3,317 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BATTLE OF BLACKS &amp; WHITES — 3D LIVING CHESS</title>
+  <title>BATTLE OF BLACKS &amp; WHITES</title>
   <style>
-    :root {
-      --panel: rgba(18, 22, 30, 0.88);
-      --vip: #eab308;
-      --accent: #d97706;
-      --text: #f3f4f6;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: #0c0e12; color: var(--text);
-      touch-action: none;
-    }
-    #canvas-container { position: fixed; inset: 0; z-index: 1; }
-
-    #hud-top {
-      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-      z-index: 10; display: flex; flex-direction: column; align-items: center;
-      gap: 6px; width: min(96vw, 720px); pointer-events: none;
-    }
-    h1 {
-      font-size: clamp(0.95rem, 3.2vw, 1.25rem);
-      letter-spacing: 1.5px; text-transform: uppercase;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.9);
-      color: #f8fafc;
-    }
-    .controls {
-      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
-      pointer-events: auto;
-    }
-    button {
-      background: var(--panel); color: var(--text);
-      border: 1px solid rgba(255,255,255,0.16);
-      padding: 6px 10px; border-radius: 6px;
-      cursor: pointer; font-weight: 600; font-size: 0.74rem;
-      backdrop-filter: blur(6px);
-    }
-    button:active { transform: scale(0.96); }
-    button.vip-active {
-      background: linear-gradient(135deg, #b45309, #eab308);
-      color: #111; border-color: #fde047;
-    }
-    button.rec-active {
-      background: #b91c1c; border-color: #fca5a5; color: #fff;
-    }
-    #status {
-      background: var(--panel); padding: 5px 12px; border-radius: 99px;
-      font-size: 0.78rem; border: 1px solid rgba(217,119,6,0.55);
-      backdrop-filter: blur(6px); text-align: center;
-    }
-
-    #log-box {
-      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
-      z-index: 10; width: min(94vw, 620px);
-      background: var(--panel); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 8px; padding: 6px 12px;
-      font-size: 0.74rem; color: #cbd5e1;
-      backdrop-filter: blur(6px); text-align: center;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-
-    #blood-flash {
-      position: fixed; inset: 0; z-index: 19; pointer-events: none;
-      background: radial-gradient(circle, rgba(220,38,38,0) 40%, rgba(185,28,28,0.58) 100%);
-      opacity: 0; transition: opacity 0.12s ease;
-    }
-    #blood-flash.show { opacity: 1; }
-
-    #cinema-overlay {
-      position: fixed; inset: 0; z-index: 20;
-      display: none; flex-direction: column;
-      justify-content: space-between; align-items: center;
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d0f14; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
+    #canvas-wrap { position: fixed; inset: 0; }
+    #hud {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
       pointer-events: none;
     }
-    #cinema-overlay.show { display: flex; }
-    .letterbox {
-      width: 100%; height: 12vh; background: #000;
-      display: flex; align-items: center; justify-content: center;
-      flex-direction: column; text-align: center; padding: 0 12px;
+    .panel {
+      pointer-events: auto; background: rgba(16, 19, 27, 0.86); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; font-size: 13px;
     }
-    .letterbox.top { border-bottom: 1px solid rgba(234,179,8,0.35); }
-    .letterbox.bottom { border-top: 1px solid rgba(234,179,8,0.35); }
-    #cinema-title {
-      font-size: clamp(0.95rem, 3.6vw, 1.35rem);
-      font-weight: 900; letter-spacing: 2px; color: var(--vip);
+    button, select {
+      background: #1f2533; color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
     }
-    #cinema-sub { font-size: 0.82rem; color: #f3f4f6; margin-top: 2px; }
-    #cinema-badge {
-      font-size: 0.72rem; color: #fde047;
-      border: 1px solid rgba(234,179,8,0.6);
-      background: rgba(234,179,8,0.12);
-      padding: 4px 12px; border-radius: 99px;
+    button.vip { background: linear-gradient(135deg, #b45309, #f59e0b); color: #111; font-weight: 700; border: none; }
+    #killcam {
+      position: fixed; inset: 0; z-index: 20; display: none; pointer-events: none;
+      align-items: center; justify-content: center; flex-direction: column;
+      background: radial-gradient(circle, rgba(153,27,27,0.12) 20%, rgba(0,0,0,0.72) 100%);
     }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 40;
-      background: rgba(0,0,0,0.82); display: none;
-      align-items: center; justify-content: center; padding: 16px;
+    #killcam.active { display: flex; }
+    #killcam-badge {
+      background: rgba(127,29,29,0.92); border: 1px solid #fca5a5; padding: 8px 18px;
+      border-radius: 999px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
     }
-    .modal-backdrop.show { display: flex; }
+    #modal {
+      position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.72); padding: 16px;
+    }
+    #modal.open { display: flex; }
     .modal-card {
-      background: #141820; border: 1px solid var(--vip);
-      border-radius: 12px; padding: 20px; max-width: 440px; width: 100%;
-      text-align: center; box-shadow: 0 0 40px rgba(234,179,8,0.22);
+      width: 100%; max-width: 420px; background: #141822; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
     }
-    .modal-card h2 { color: var(--vip); font-size: 1.15rem; margin-bottom: 6px; letter-spacing: 1px; }
-    .modal-card ul {
-      text-align: left; font-size: 0.84rem; color: #e5e7eb;
-      margin: 12px 0 14px 18px; line-height: 1.6;
-    }
-    .price-row { font-size: 0.96rem; font-weight: 800; color: #fde047; margin-bottom: 14px; }
     textarea {
-      width: 100%; height: 140px; margin: 10px 0; padding: 10px;
-      background: #0c0f15; color: #e5e7eb; border: 1px solid #334155;
-      border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.76rem; resize: vertical;
+      width: 100%; height: 110px; background: #0c0f16; color: #e5e7eb;
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 8px; font-size: 12px;
     }
-    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   </style>
-
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "chess.js": "https://cdn.jsdelivr.net/npm/chess.js@1.0.0-beta.8/+esm"
       }
     }
   </script>
 </head>
 <body>
-  <div id="canvas-container"></div>
-  <div id="blood-flash"></div>
+  <div id="canvas-wrap"></div>
 
-  <div id="hud-top">
-    <h1>BATTLE OF BLACKS &amp; WHITES</h1>
-    <div class="controls">
-      <button id="tier-btn">Tier: FREE (Click for VIP)</button>
-      <button id="biome-btn">Biome: Colosseum Dust</button>
-      <button id="sound-btn">Sound: ON</button>
-      <button id="cam-btn">Reset Cam</button>
-      <button id="pgn-btn">PGN / Code</button>
-      <button id="rec-btn">Rec 9:16</button>
-      <button id="vip-info-btn">VIP Pass</button>
-      <button id="reset-btn">New Match</button>
+  <div id="hud">
+    <div class="panel">
+      <strong id="status">White to move</strong>
+      <select id="biome">
+        <option value="colosseum">Colosseum Dust</option>
+        <option value="frost">Frost Siege</option>
+      </select>
+      <button id="btn-reset">Reset</button>
     </div>
-    <div id="status">Your turn (White) — Tap a soldier to move</div>
-  </div>
-
-  <div id="cinema-overlay">
-    <div class="letterbox top">
-      <div id="cinema-title">KILL CAM</div>
-      <div id="cinema-sub"></div>
-    </div>
-    <div class="letterbox bottom">
-      <div id="cinema-badge"></div>
+    <div class="panel">
+      <button id="btn-pgn">PGN</button>
+      <button id="btn-vip" class="vip">VIP Pass (₹149 / $6.99)</button>
     </div>
   </div>
 
-  <div id="log-box"><strong>Battle Log:</strong> Living armies deployed. Drag board to rotate 360°.</div>
+  <div id="killcam">
+    <div id="killcam-badge">Kill Cam • Execution</div>
+  </div>
 
-  <div id="vip-modal" class="modal-backdrop">
+  <div id="modal">
     <div class="modal-card">
-      <h2>VIP CINEMA PASS</h2>
-      <p style="font-size:0.84rem;color:#cbd5e1;">Own the Battlefield. Direct Every Checkmate.</p>
-      <ul>
-        <li>Full King-Lane March-In Intro</li>
-        <li>Player-Side Sword-Slash Kill Cams &amp; Blood Sparks</li>
-        <li>Bloodied Army Checkmate Salute</li>
-        <li>9:16 Reels, Shorts &amp; TikTok Clip Export</li>
-      </ul>
-      <div class="price-row">₹149/mo (India) · $6.99/mo (Global)</div>
-      <div class="modal-actions">
-        <button class="vip-active" id="modal-enable-btn">Test VIP Now</button>
-        <button id="modal-close-btn">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="pgn-modal" class="modal-backdrop">
-    <div class="modal-card">
-      <h2>PGN &amp; MATCH CODE</h2>
-      <p id="pgn-hint" style="font-size:0.78rem;color:#94a3b8;">Copy PGN or paste a BBW match code to load.</p>
-      <textarea id="pgn-area" spellcheck="false"></textarea>
-      <div class="modal-actions">
-        <button id="pgn-copy-btn">Copy PGN</button>
-        <button id="code-copy-btn">Copy Match Code</button>
-        <button class="vip-active" id="code-load-btn">Load Match Code</button>
-        <button id="pgn-close-btn">Close</button>
+      <h3 id="modal-title">Match PGN</h3>
+      <textarea id="modal-text"></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="btn-import">Load PGN</button>
+        <button id="btn-close">Close</button>
       </div>
     </div>
   </div>
 
   <script type="module">
     import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { Chess } from 'chess.js';
 
-    const ARCHETYPE = {
-      P: 'Swordsman', N: 'Mounted Knight', R: 'Golem Rook',
-      B: 'Battle Bishop', Q: 'Sovereign Queen', K: 'Warlord King'
-    };
-    const PIECE_VALUE = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
-    const FILES = ['a','b','c','d','e','f','g','h'];
-
-    const PST = {
-      P: [[0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],[0,0,0,20,20,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]],
-      N: [[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]],
-      B: [[-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],[-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],[-10,5,0,0,0,0,5,-10],[-20,-10,-10,-10,-10,-10,-10,-20]],
-      R: [[0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]],
-      Q: [[-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],[-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],[-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]],
-      K: [[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]]
+    const ASSET_PATHS = {
+      wP: 'assets/w_P.png', wN: 'assets/w_N.png', wB: 'assets/w_B.png',
+      wR: 'assets/w_R.png', wQ: 'assets/w_Q.png', wK: 'assets/w_K.png',
+      bP: 'assets/b_P.png', bN: 'assets/b_N.png', bB: 'assets/b_B.png',
+      bR: 'assets/b_R.png', bQ: 'assets/b_Q.png', bK: 'assets/b_K.png'
     };
 
-    const BIOMES = [
-      { name: 'Colosseum Dust', bg: 0x1b1713, fog: 0x1b1713, lightTile: 0xc9c0b1, darkTile: 0x332d27, key: 0xffd7a3, rim: 0x8fb8ff },
-      { name: 'Frost Siege', bg: 0x101822, fog: 0x101822, lightTile: 0xcbd5e1, darkTile: 0x1e293b, key: 0xdbeafe, rim: 0x60a5fa },
-      { name: 'Dark Citadel Embers', bg: 0x180e0e, fog: 0x180e0e, lightTile: 0xa8998c, darkTile: 0x261717, key: 0xff9b6a, rim: 0xdc2626 },
-      { name: 'Mud Trench', bg: 0x161511, fog: 0x161511, lightTile: 0xa89f91, darkTile: 0x2b261f, key: 0xe5d9c3, rim: 0x9ca3af }
-    ];
+    const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+    const SQ = 1.05;
+    const game = new Chess();
 
-    let biomeIdx = 0;
     let isVIP = false;
-    let soundOn = true;
-    let turn = 'w';
-    let gameOver = false;
-    let resultTag = '*';
-    let selected = null;
-    let legalMoves = [];
-    let moveHistory = [];
-    let logs = [];
-    let audioCtx = null;
-    let isKillCamActive = false;
+    let selectedSq = null;
+    let legalTargets = [];
+    let busy = false;
 
-    let gameState = {
-      board: [],
-      castling: { wK: true, wQ: true, bK: true, bQ: true },
-      enPassant: null
-    };
-
-    // --- Three.js Scene ---
-    const container = document.getElementById('canvas-container');
+    const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(BIOMES[0].bg);
-    scene.fog = new THREE.Fog(BIOMES[0].fog, 14, 34);
+    scene.background = new THREE.Color(0x11151f);
 
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-    const defaultCamPos = new THREE.Vector3(0, 9.2, 9.8);
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 120);
+    const defaultCamPos = new THREE.Vector3(0, 8.2, 8.6);
     camera.position.copy(defaultCamPos);
+    camera.lookAt(0, 0.5, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.appendChild(renderer.domElement);
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    wrap.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2.15;
-    controls.minDistance = 4.5;
-    controls.maxDistance = 18;
-    controls.target.set(0, 0, 0);
+    const ambLight = new THREE.AmbientLight(0xffffff, 1.05);
+    const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.6);
+    dirLight.position.set(6, 12, 7);
+    scene.add(ambLight, dirLight);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 0.8));
-    const keyLight = new THREE.DirectionalLight(BIOMES[0].key, 1.9);
-    keyLight.position.set(7, 13, 8);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 30;
-    keyLight.shadow.camera.left = -6.5;
-    keyLight.shadow.camera.right = 6.5;
-    keyLight.shadow.camera.top = 6.5;
-    keyLight.shadow.camera.bottom = -6.5;
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(BIOMES[0].rim, 0.9);
-    rimLight.position.set(-8, 6, -9);
-    scene.add(rimLight);
-
-    const baseMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(9.1, 0.55, 9.1),
-      new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.8, metalness: 0.2 })
-    );
-    baseMesh.position.y = -0.35;
-    baseMesh.receiveShadow = true;
-    scene.add(baseMesh);
-
-    const lightTileMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].lightTile, roughness: 0.75, metalness: 0.08 });
-    const darkTileMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].darkTile, roughness: 0.7, metalness: 0.15 });
-
-    // Army materials
-    const whiteArmorMat = new THREE.MeshStandardMaterial({ color: 0xe6e2d8, roughness: 0.35, metalness: 0.35 });
-    const whiteClothMat = new THREE.MeshStandardMaterial({ color: 0xc8c0ae, roughness: 0.8, metalness: 0.05 });
-    const blackArmorMat = new THREE.MeshStandardMaterial({ color: 0x222630, roughness: 0.3, metalness: 0.65 });
-    const blackClothMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.75, metalness: 0.1 });
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.2, metalness: 0.92 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.28, metalness: 0.85 });
-    const bloodMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
-    const bloodStainMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d, transparent: true, opacity: 0.72, depthWrite: false });
-
-    const tileMeshes = [];
-    const hintMeshes = [];
-    const pieceGroup = new THREE.Group();
-    scene.add(pieceGroup);
-    const fxGroup = new THREE.Group();
-    scene.add(fxGroup);
-    const stainGroup = new THREE.Group();
-    scene.add(stainGroup);
-
-    let particles = [];
-    let soldierRefs = []; // for idle breathing & sword slash
-    let activeSlash = null;
-
-    function rcToWorld(r, c) { return new THREE.Vector3(c - 3.5, 0, r - 3.5); }
-
-    const tileGeo = new THREE.BoxGeometry(0.98, 0.16, 0.98);
+    // Board + biome tiles
+    const boardGroup = new THREE.Group();
+    const tiles = [];
+    const tileGeo = new THREE.BoxGeometry(SQ, 0.28, SQ);
     for (let r = 0; r < 8; r++) {
-      tileMeshes[r] = [];
       for (let c = 0; c < 8; c++) {
-        const m = new THREE.Mesh(tileGeo, (r + c) % 2 === 0 ? lightTileMat : darkTileMat);
-        const p = rcToWorld(r, c);
-        m.position.set(p.x, -0.05, p.z);
-        m.receiveShadow = true;
-        m.userData = { r, c, type: 'tile' };
-        scene.add(m);
-        tileMeshes[r][c] = m;
+        const isLight = (r + c) % 2 === 0;
+        const mat = new THREE.MeshStandardMaterial({ color: isLight ? 0xd6cfc2 : 0x2b313d, roughness: 0.75 });
+        const tile = new THREE.Mesh(tileGeo, mat);
+        tile.position.set((c - 3.5) * SQ, -0.14, (r - 3.5) * SQ);
+        tile.userData = { square: `${'abcdefgh'[c]}${8 - r}`, isLight };
+        boardGroup.add(tile);
+        tiles.push(tile);
+      }
+    }
+    scene.add(boardGroup);
+
+    function applyBiome(name) {
+      if (name === 'frost') {
+        scene.background = new THREE.Color(0x0c1926);
+        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xcfe6f5 : 0x1e3a52));
+      } else {
+        scene.background = new THREE.Color(0x11151f);
+        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xd6cfc2 : 0x2b313d));
       }
     }
 
-    const selectRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.36, 0.46, 32),
-      new THREE.MeshBasicMaterial({ color: 0xeab308, side: THREE.DoubleSide })
-    );
-    selectRing.rotation.x = -Math.PI / 2;
-    selectRing.position.y = 0.04;
-    selectRing.visible = false;
-    scene.add(selectRing);
-
-    const checkRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.34, 0.49, 32),
-      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
-    );
-    checkRing.rotation.x = -Math.PI / 2;
-    checkRing.position.y = 0.06;
-    checkRing.visible = false;
-    scene.add(checkRing);
-
-    // Build Living Armored Warrior Piece
-    function createWarriorMesh(color, type) {
-      const armor = color === 'w' ? whiteArmorMat : blackArmorMat;
-      const cloth = color === 'w' ? whiteClothMat : blackClothMat;
-      const root = new THREE.Group();
-      const bodyPivot = new THREE.Group();
-      root.add(bodyPivot);
-
-      const scaleMap = { P: 0.86, N: 1.0, B: 0.98, R: 1.06, Q: 1.12, K: 1.18 };
-      const s = scaleMap[type] || 1;
-
-      const add = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(x, y, z);
-        mesh.rotation.set(rx, ry, rz);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        parent.add(mesh);
-        return mesh;
-      };
-
-      // Pedestal base
-      add(root, new THREE.CylinderGeometry(0.33, 0.38, 0.1, 16), armor, 0, 0.05, 0);
-
-      // Legs
-      add(bodyPivot, new THREE.BoxGeometry(0.11, 0.28 * s, 0.12), armor, -0.09, 0.22 * s, 0);
-      add(bodyPivot, new THREE.BoxGeometry(0.11, 0.28 * s, 0.12), armor, 0.09, 0.22 * s, 0);
-
-      // Torso / Chestplate
-      const torsoW = type === 'R' ? 0.38 : 0.3;
-      add(bodyPivot, new THREE.BoxGeometry(torsoW, 0.36 * s, 0.2), armor, 0, 0.5 * s, 0);
-
-      // Shoulder pauldrons
-      add(bodyPivot, new THREE.SphereGeometry(0.09 * s, 10, 10), armor, -torsoW * 0.62, 0.64 * s, 0);
-      add(bodyPivot, new THREE.SphereGeometry(0.09 * s, 10, 10), armor, torsoW * 0.62, 0.64 * s, 0);
-
-      // Cape for elites
-      if (type === 'K' || type === 'Q' || type === 'B') {
-        add(bodyPivot, new THREE.BoxGeometry(0.28, 0.44 * s, 0.04), cloth, 0, 0.45 * s, 0.12, 0.18);
-      }
-
-      // Head & Helmet
-      add(bodyPivot, new THREE.SphereGeometry(0.12 * s, 12, 12), armor, 0, 0.8 * s, 0);
-      if (type === 'K' || type === 'Q') {
-        add(bodyPivot, new THREE.CylinderGeometry(0.11 * s, 0.09 * s, 0.12 * s, 6), goldMat, 0, 0.94 * s, 0);
-      } else if (type === 'N') {
-        add(bodyPivot, new THREE.ConeGeometry(0.05 * s, 0.18 * s, 8), goldMat, -0.08 * s, 0.94 * s, 0, 0, 0, 0.35);
-        add(bodyPivot, new THREE.ConeGeometry(0.05 * s, 0.18 * s, 8), goldMat, 0.08 * s, 0.94 * s, 0, 0, 0, -0.35);
-      } else if (type === 'B') {
-        add(bodyPivot, new THREE.ConeGeometry(0.1 * s, 0.24 * s, 10), cloth, 0, 0.98 * s, 0);
-      }
-
-      // Left Shield
-      if (type === 'P' || type === 'R' || type === 'N') {
-        add(bodyPivot, new THREE.BoxGeometry(0.22 * s, 0.3 * s, 0.04), color === 'w' ? goldMat : armor, -0.24 * s, 0.5 * s, -0.08, 0, 0.35, 0);
-      }
-
-      // Right Sword Arm Pivot (animated on kill!)
-      const swordPivot = new THREE.Group();
-      swordPivot.position.set(0.22 * s, 0.62 * s, -0.02);
-      bodyPivot.add(swordPivot);
-
-      // Arm + hilt + blade
-      add(swordPivot, new THREE.BoxGeometry(0.08, 0.2, 0.08), armor, 0, -0.06, -0.06, 0.6);
-      add(swordPivot, new THREE.BoxGeometry(0.18, 0.04, 0.05), goldMat, 0, 0.04, -0.14); // crossguard
-      const bladeLen = (type === 'K' || type === 'Q' || type === 'N') ? 0.68 * s : 0.52 * s;
-      add(swordPivot, new THREE.BoxGeometry(0.05, bladeLen, 0.025), steelMat, 0, 0.04 + bladeLen * 0.5, -0.14);
-
-      // Face the opponent
-      root.rotation.y = color === 'w' ? 0 : Math.PI;
-      root.userData.bodyPivot = bodyPivot;
-      root.userData.swordPivot = swordPivot;
-      root.userData.phase = Math.random() * Math.PI * 2;
-      return root;
+    // Load all 12 PNG warrior sprites (boots grounded, no pedestals)
+    const loader = new THREE.TextureLoader();
+    const materials = {};
+    for (const [key, path] of Object.entries(ASSET_PATHS)) {
+      const tex = loader.load(path);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      materials[key] = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.35,
+        side: THREE.DoubleSide
+      });
     }
 
-    function playTone(type) {
-      if (!soundOn) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        if (type === 'move') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(190, now);
-          osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-          osc.start(now); osc.stop(now + 0.1);
-        } else if (type === 'kill') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(420, now);
-          osc.frequency.exponentialRampToValueAtTime(46, now + 0.36);
-          gain.gain.setValueAtTime(0.28, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-          osc.start(now); osc.stop(now + 0.4);
-        } else if (type === 'mate') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(130, now);
-          osc.frequency.setValueAtTime(165, now + 0.18);
-          osc.frequency.setValueAtTime(196, now + 0.36);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-          osc.start(now); osc.stop(now + 0.92);
-        }
-      } catch (e) {}
+    const piecesGroup = new THREE.Group();
+    scene.add(piecesGroup);
+
+    // Combat FX meshes (sword slash arc + crimson splatter particles)
+    const slashGeo = new THREE.RingGeometry(0.35, 0.72, 20, 1, -1.1, 2.2);
+    const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+    const slashMesh = new THREE.Mesh(slashGeo, slashMat);
+    slashMesh.rotation.x = -Math.PI / 2.4;
+    scene.add(slashMesh);
+
+    const splatCount = 26;
+    const splatGeo = new THREE.BufferGeometry();
+    const splatPositions = new Float32Array(splatCount * 3);
+    const splatVel = [];
+    for (let i = 0; i < splatCount; i++) splatVel.push(new THREE.Vector3());
+    splatGeo.setAttribute('position', new THREE.BufferAttribute(splatPositions, 3));
+    const splatMat = new THREE.PointsMaterial({ color: 0xb91c1c, size: 0.16, transparent: true, opacity: 0 });
+    const splatPoints = new THREE.Points(splatGeo, splatMat);
+    scene.add(splatPoints);
+    let splatTimer = 0;
+
+    function sqToWorld(sq) {
+      const c = 'abcdefgh'.indexOf(sq[0]);
+      const r = 8 - parseInt(sq[1], 10);
+      return new THREE.Vector3((c - 3.5) * SQ, 0, (r - 3.5) * SQ);
     }
 
-    // --- FIDE Chess Engine ---
-    function cloneState(st) {
-      return {
-        board: st.board.map(row => row.map(cell => (cell ? { ...cell } : null))),
-        castling: { ...st.castling },
-        enPassant: st.enPassant ? [...st.enPassant] : null
-      };
+    function buildPieceMesh(piece, sq) {
+      const key = `${piece.color}${piece.type.toUpperCase()}`;
+      const h = piece.type === 'k' || piece.type === 'q' ? 1.55 : piece.type === 'p' ? 1.25 : 1.42;
+      const geo = new THREE.PlaneGeometry(SQ * 0.96, h);
+      geo.translate(0, h / 2, 0);
+      const mesh = new THREE.Mesh(geo, materials[key]);
+      mesh.position.copy(sqToWorld(sq));
+      mesh.userData = { square: sq };
+      return mesh;
     }
 
-    function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
-
-    function findKing(board, color) {
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        if (board[r][c]?.color === color && board[r][c]?.type === 'K') return [r, c];
+    function syncBoard() {
+      while (piecesGroup.children.length) piecesGroup.remove(piecesGroup.children[0]);
+      const board = game.board();
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const sq = `${'abcdefgh'[c]}${8 - r}`;
+          piecesGroup.add(buildPieceMesh(p, sq));
+        }
       }
-      return null;
+      updateHighlights();
+      updateStatus();
     }
 
-    function isSquareAttacked(board, r, c, byColor) {
-      const pawnDir = byColor === 'w' ? -1 : 1;
-      for (const dc of [-1, 1]) {
-        const pr = r - pawnDir, pc = c + dc;
-        if (inBounds(pr, pc) && board[pr][pc]?.color === byColor && board[pr][pc]?.type === 'P') return true;
-      }
-      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-        const nr = r + dr, nc = c + dc;
-        if (inBounds(nr, nc) && board[nr][nc]?.color === byColor && board[nr][nc]?.type === 'N') return true;
-      }
-      for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-        let nr = r + dr, nc = c + dc;
-        while (inBounds(nr, nc)) {
-          const p = board[nr][nc];
-          if (p) { if (p.color === byColor && (p.type === 'R' || p.type === 'Q')) return true; break; }
-          nr += dr; nc += dc;
-        }
-      }
-      for (const [dr, dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
-        let nr = r + dr, nc = c + dc;
-        while (inBounds(nr, nc)) {
-          const p = board[nr][nc];
-          if (p) { if (p.color === byColor && (p.type === 'B' || p.type === 'Q')) return true; break; }
-          nr += dr; nc += dc;
-        }
-      }
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        if (!dr && !dc) continue;
-        const nr = r + dr, nc = c + dc;
-        if (inBounds(nr, nc) && board[nr][nc]?.color === byColor && board[nr][nc]?.type === 'K') return true;
-      }
-      return false;
+    function updateHighlights() {
+      tiles.forEach(t => {
+        const sq = t.userData.square;
+        const base = t.userData.isLight ? (document.getElementById('biome').value === 'frost' ? 0xcfe6f5 : 0xd6cfc2)
+                                          : (document.getElementById('biome').value === 'frost' ? 0x1e3a52 : 0x2b313d);
+        t.material.color.setHex(base);
+        if (sq === selectedSq) t.material.color.setHex(0xf59e0b);
+        else if (legalTargets.includes(sq)) t.material.color.setHex(0x22c55e);
+      });
     }
 
-    function isInCheck(board, color) {
-      const kp = findKing(board, color);
-      return kp ? isSquareAttacked(board, kp[0], kp[1], color === 'w' ? 'b' : 'w') : false;
+    function updateStatus() {
+      const el = document.getElementById('status');
+      if (game.isCheckmate()) el.textContent = `Checkmate — ${game.turn() === 'w' ? 'Black' : 'White'} wins`;
+      else if (game.isDraw()) el.textContent = 'Draw';
+      else el.textContent = `${game.turn() === 'w' ? 'White' : 'Black'} to move${game.inCheck() ? ' (CHECK)' : ''}`;
     }
 
-    function generatePseudoMoves(st, r, c) {
-      const p = st.board[r][c];
-      if (!p) return [];
-      const moves = [];
-      const enemy = p.color === 'w' ? 'b' : 'w';
-      const slide = (dr, dc) => {
-        let nr = r + dr, nc = c + dc;
-        while (inBounds(nr, nc)) {
-          if (!st.board[nr][nc]) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-          else { if (st.board[nr][nc].color === enemy) moves.push({ fr: r, fc: c, tr: nr, tc: nc }); break; }
-          nr += dr; nc += dc;
-        }
-      };
-      if (p.type === 'P') {
-        const dir = p.color === 'w' ? -1 : 1;
-        const start = p.color === 'w' ? 6 : 1;
-        const promoRow = p.color === 'w' ? 0 : 7;
-        if (inBounds(r + dir, c) && !st.board[r + dir][c]) {
-          moves.push({ fr: r, fc: c, tr: r + dir, tc: c, promo: r + dir === promoRow ? 'Q' : null });
-          if (r === start && !st.board[r + 2 * dir][c]) moves.push({ fr: r, fc: c, tr: r + 2 * dir, tc: c, doublePush: true });
-        }
-        for (const dc of [-1, 1]) {
-          const nr = r + dir, nc = c + dc;
-          if (!inBounds(nr, nc)) continue;
-          if (st.board[nr][nc]?.color === enemy) moves.push({ fr: r, fc: c, tr: nr, tc: nc, promo: nr === promoRow ? 'Q' : null });
-          else if (st.enPassant && st.enPassant[0] === nr && st.enPassant[1] === nc) moves.push({ fr: r, fc: c, tr: nr, tc: nc, enPassant: true });
-        }
-      } else if (p.type === 'N') {
-        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-          const nr = r + dr, nc = c + dc;
-          if (inBounds(nr, nc) && st.board[nr][nc]?.color !== p.color) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-        }
-      } else if (p.type === 'B') [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => slide(dr,dc));
-      else if (p.type === 'R') [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => slide(dr,dc));
-      else if (p.type === 'Q') [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => slide(dr,dc));
-      else if (p.type === 'K') {
-        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-          if (!dr && !dc) continue;
-          const nr = r + dr, nc = c + dc;
-          if (inBounds(nr, nc) && st.board[nr][nc]?.color !== p.color) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-        }
-        const homeRow = p.color === 'w' ? 7 : 0;
-        if (r === homeRow && c === 4 && !isSquareAttacked(st.board, r, c, enemy)) {
-          if (st.castling[p.color + 'K'] && !st.board[r][5] && !st.board[r][6] && st.board[r][7]?.type === 'R' &&
-              !isSquareAttacked(st.board, r, 5, enemy) && !isSquareAttacked(st.board, r, 6, enemy)) {
-            moves.push({ fr: r, fc: c, tr: r, tc: 6, castle: 'K' });
-          }
-          if (st.castling[p.color + 'Q'] && !st.board[r][3] && !st.board[r][2] && !st.board[r][1] && st.board[r][0]?.type === 'R' &&
-              !isSquareAttacked(st.board, r, 3, enemy) && !isSquareAttacked(st.board, r, 2, enemy)) {
-            moves.push({ fr: r, fc: c, tr: r, tc: 2, castle: 'Q' });
-          }
-        }
+    function triggerFX(targetPos, isAIKill) {
+      slashMesh.position.set(targetPos.x, 0.75, targetPos.z);
+      slashMat.opacity = 0.95;
+
+      const attr = splatGeo.getAttribute('position');
+      for (let i = 0; i < splatCount; i++) {
+        attr.setXYZ(i, targetPos.x, 0.65, targetPos.z);
+        splatVel[i].set((Math.random() - 0.5) * 4.5, Math.random() * 3.8 + 0.8, (Math.random() - 0.5) * 4.5);
       }
-      return moves;
+      attr.needsUpdate = true;
+      splatMat.opacity = 1;
+      splatTimer = 0.55;
+
+      const killcam = document.getElementById('killcam');
+      if (isAIKill || isVIP) {
+        killcam.classList.add('active');
+        camera.position.set(targetPos.x + 1.8, 2.3, targetPos.z + 2.4);
+        camera.lookAt(targetPos.x, 0.7, targetPos.z);
+        setTimeout(() => {
+          killcam.classList.remove('active');
+          camera.position.copy(defaultCamPos);
+          camera.lookAt(0, 0.5, 0);
+        }, 680);
+      }
     }
 
-    function applyMove(st, move) {
-      const next = cloneState(st);
-      const piece = next.board[move.fr][move.fc];
-      let captured = next.board[move.tr][move.tc] ? { ...next.board[move.tr][move.tc] } : null;
-      next.board[move.tr][move.tc] = { ...piece };
-      next.board[move.fr][move.fc] = null;
-      next.enPassant = null;
-      if (move.enPassant) {
-        const capRow = move.fr;
-        captured = next.board[capRow][move.tc] ? { ...next.board[capRow][move.tc] } : null;
-        next.board[capRow][move.tc] = null;
-      }
-      if (move.doublePush) next.enPassant = [(move.fr + move.tr) / 2, move.fc];
-      if (move.promo) next.board[move.tr][move.tc].type = move.promo;
-      if (move.castle === 'K') { next.board[move.fr][5] = next.board[move.fr][7]; next.board[move.fr][7] = null; }
-      else if (move.castle === 'Q') { next.board[move.fr][3] = next.board[move.fr][0]; next.board[move.fr][0] = null; }
-      if (piece.type === 'K') { next.castling[piece.color + 'K'] = false; next.castling[piece.color + 'Q'] = false; }
-      if (piece.type === 'R') {
-        if (move.fr === 7 && move.fc === 7) next.castling.wK = false;
-        if (move.fr === 7 && move.fc === 0) next.castling.wQ = false;
-        if (move.fr === 0 && move.fc === 7) next.castling.bK = false;
-        if (move.fr === 0 && move.fc === 0) next.castling.bQ = false;
-      }
-      if (move.tr === 7 && move.tc === 7) next.castling.wK = false;
-      if (move.tr === 7 && move.tc === 0) next.castling.wQ = false;
-      if (move.tr === 0 && move.tc === 7) next.castling.bK = false;
-      if (move.tr === 0 && move.tc === 0) next.castling.bQ = false;
-      return { state: next, captured };
-    }
+    async function animateAndCommit(moveObj, isAI) {
+      busy = true;
+      const fromPos = sqToWorld(moveObj.from);
+      const toPos = sqToWorld(moveObj.to);
+      const attacker = piecesGroup.children.find(m => m.userData.square === moveObj.from);
+      const isCapture = Boolean(moveObj.captured);
 
-    function getLegalMovesForColor(st, color) {
-      const legal = [];
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        if (st.board[r][c]?.color !== color) continue;
-        for (const m of generatePseudoMoves(st, r, c)) {
-          const { state: next } = applyMove(st, m);
-          if (!isInCheck(next.board, color)) legal.push(m);
+      if (attacker) {
+        const steps = 8;
+        for (let i = 1; i <= steps; i++) {
+          attacker.position.lerpVectors(fromPos, toPos, i / steps);
+          await new Promise(r => setTimeout(r, 24));
+        }
+        if (isCapture) {
+          attacker.position.lerp(toPos, 0.85);
+          triggerFX(toPos, isAI);
+          await new Promise(r => setTimeout(r, 180));
         }
       }
-      return legal;
+
+      game.move({ from: moveObj.from, to: moveObj.to, promotion: 'q' });
+      selectedSq = null;
+      legalTargets = [];
+      syncBoard();
+      busy = false;
     }
 
-    function evaluateBoard(board) {
+    function evaluateBoard() {
       let score = 0;
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const p = board[r][c];
-        if (!p) continue;
-        const tableR = p.color === 'w' ? r : 7 - r;
-        const val = PIECE_VALUE[p.type] + (PST[p.type]?.[tableR]?.[c] || 0);
-        score += p.color === 'b' ? val : -val;
+      for (const row of game.board()) {
+        for (const p of row) {
+          if (!p) continue;
+          const v = PIECE_VALUES[p.type] || 0;
+          score += p.color === 'b' ? v : -v;
+        }
       }
       return score;
     }
 
-    function alphaBeta(st, depth, alpha, beta, maximizing) {
-      const color = maximizing ? 'b' : 'w';
-      const moves = getLegalMovesForColor(st, color);
-      if (moves.length === 0) {
-        if (isInCheck(st.board, color)) return maximizing ? -99999 - depth : 99999 + depth;
-        return 0;
-      }
-      if (depth === 0) return evaluateBoard(st.board);
-      moves.sort((a, b) => (st.board[b.tr][b.tc] ? PIECE_VALUE[st.board[b.tr][b.tc].type] : 0) -
-                           (st.board[a.tr][a.tc] ? PIECE_VALUE[st.board[a.tr][a.tc].type] : 0));
+    function minimax(depth, alpha, beta, maximizing) {
+      if (depth === 0 || game.isGameOver()) return evaluateBoard();
+      const moves = game.moves({ verbose: true });
       if (maximizing) {
         let best = -Infinity;
         for (const m of moves) {
-          const { state: next } = applyMove(st, m);
-          best = Math.max(best, alphaBeta(next, depth - 1, alpha, beta, false));
+          game.move(m);
+          best = Math.max(best, minimax(depth - 1, alpha, beta, false));
+          game.undo();
           alpha = Math.max(alpha, best);
           if (beta <= alpha) break;
         }
@@ -651,8 +321,9 @@
       } else {
         let best = Infinity;
         for (const m of moves) {
-          const { state: next } = applyMove(st, m);
-          best = Math.min(best, alphaBeta(next, depth - 1, alpha, beta, true));
+          game.move(m);
+          best = Math.min(best, minimax(depth - 1, alpha, beta, true));
+          game.undo();
           beta = Math.min(beta, best);
           if (beta <= alpha) break;
         }
@@ -660,436 +331,105 @@
       }
     }
 
-    function pickBestAIMove(st) {
-      const moves = getLegalMovesForColor(st, 'b');
-      if (!moves.length) return null;
-      moves.sort((a, b) => (st.board[b.tr][b.tc] ? PIECE_VALUE[st.board[b.tr][b.tc].type] : 0) -
-                           (st.board[a.tr][a.tc] ? PIECE_VALUE[st.board[a.tr][a.tc].type] : 0));
-      let bestMove = moves[0], bestScore = -Infinity;
+    async function runAIMove() {
+      if (game.isGameOver() || game.turn() !== 'b') return;
+      const moves = game.moves({ verbose: true });
+      if (!moves.length) return;
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
       for (const m of moves) {
-        const { state: next } = applyMove(st, m);
-        const score = alphaBeta(next, 2, -Infinity, Infinity, false) + Math.random() * 8;
-        if (score > bestScore) { bestScore = score; bestMove = m; }
+        game.move(m);
+        const s = minimax(2, -Infinity, Infinity, false);
+        game.undo();
+        if (s > bestScore) { bestScore = s; bestMove = m; }
       }
-      return bestMove;
-    }
-
-    // --- PGN & Match Code ---
-    function toSAN(prevSt, move, captured, nextSt, isMate, isCheck) {
-      if (move.castle === 'K') return 'O-O' + (isMate ? '#' : isCheck ? '+' : '');
-      if (move.castle === 'Q') return 'O-O-O' + (isMate ? '#' : isCheck ? '+' : '');
-      const piece = prevSt.board[move.fr][move.fc];
-      const dest = FILES[move.tc] + (8 - move.tr);
-      let san = piece.type === 'P' ? ((captured || move.enPassant ? FILES[move.fc] + 'x' : '') + dest + (move.promo ? '=' + move.promo : '')) : (piece.type + (captured ? 'x' : '') + dest);
-      if (isMate) san += '#'; else if (isCheck) san += '+';
-      return san;
-    }
-
-    function buildPGN() {
-      let body = '';
-      for (let i = 0; i < moveHistory.length; i += 2) {
-        body += `${(i / 2) + 1}. ${moveHistory[i]}${moveHistory[i + 1] ? ' ' + moveHistory[i + 1] : ''} `;
-      }
-      return [
-        '[Event "BATTLE OF BLACKS & WHITES"]',
-        '[Site "GitHub Pages"]',
-        '[White "Player"]',
-        '[Black "BBW Engine"]',
-        `[Result "${resultTag}"]`,
-        '',
-        (body.trim() || resultTag) + (resultTag !== '*' && moveHistory.length ? ` ${resultTag}` : '')
-      ].join('\n');
-    }
-
-    function buildMatchCode() {
-      const payload = {
-        v: 1, turn, biome: BIOMES[biomeIdx].name, castling: gameState.castling,
-        enPassant: gameState.enPassant,
-        board: gameState.board.map(r => r.map(p => (p ? p.color + p.type : '.')).join('')).join('/'),
-        moves: moveHistory
-      };
-      return 'BBW1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-    }
-
-    function loadMatchCode(raw) {
-      const clean = raw.trim();
-      if (!clean.startsWith('BBW1:')) throw new Error('Code must start with BBW1:');
-      const parsed = JSON.parse(decodeURIComponent(escape(atob(clean.slice(5)))));
-      const rows = parsed.board.split('/');
-      if (rows.length !== 8) throw new Error('Invalid board rows');
-      const nextBoard = rows.map(row => {
-        const out = [];
-        for (let i = 0; i < 16; i += 2) out.push(row[i] === '.' ? null : { color: row[i], type: row[i + 1] });
-        return out;
-      });
-      gameState = { board: nextBoard, castling: { wK: !!parsed.castling?.wK, wQ: !!parsed.castling?.wQ, bK: !!parsed.castling?.bK, bQ: !!parsed.castling?.bQ }, enPassant: Array.isArray(parsed.enPassant) ? parsed.enPassant : null };
-      turn = parsed.turn === 'b' ? 'b' : 'w';
-      moveHistory = Array.isArray(parsed.moves) ? parsed.moves.slice() : [];
-      gameOver = false; resultTag = '*'; selected = null; legalMoves = [];
-      clearHints(); selectRing.visible = false; rebuildPieces();
-      addLog(`Loaded match code (${moveHistory.length} plies)`);
-      setStatus(turn === 'w' ? 'Match loaded — Your turn (White)' : 'Match loaded — AI (Black) thinking...');
-    }
-
-    // --- VIP 9:16 Replay Recorder ---
-    let recorder = null, recChunks = [], recRaf = null, recTimer = null;
-    function pickRecorderMime() {
-      if (typeof MediaRecorder === 'undefined') return '';
-      for (const m of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']) {
-        if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) return m;
-      }
-      return '';
-    }
-    function stopRecording() {
-      if (recTimer) { clearTimeout(recTimer); recTimer = null; }
-      if (recRaf) { cancelAnimationFrame(recRaf); recRaf = null; }
-      if (recorder && recorder.state !== 'inactive') try { recorder.stop(); } catch (_) {}
-      const btn = document.getElementById('rec-btn');
-      btn.textContent = 'Rec 9:16'; btn.classList.remove('rec-active');
-    }
-    function startRecording() {
-      if (!isVIP) { document.getElementById('vip-modal').classList.add('show'); return; }
-      if (recorder && recorder.state === 'recording') { stopRecording(); return; }
-      if (typeof MediaRecorder === 'undefined' || typeof renderer.domElement.captureStream !== 'function') {
-        setStatus('9:16 recording is not supported in this browser.'); return;
-      }
-      const rc = document.createElement('canvas'); rc.width = 720; rc.height = 1280;
-      const ctx = rc.getContext('2d');
-      const draw = () => {
-        ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, 720, 1280);
-        const src = renderer.domElement;
-        const sc = Math.min(720 / src.width, 1280 / src.height);
-        ctx.drawImage(src, (720 - src.width * sc) / 2, (1280 - src.height * sc) / 2, src.width * sc, src.height * sc);
-        ctx.fillStyle = 'rgba(234,179,8,0.9)'; ctx.font = '700 22px system-ui, sans-serif';
-        ctx.fillText('BATTLE OF BLACKS & WHITES • VIP 9:16', 32, 64);
-        recRaf = requestAnimationFrame(draw);
-      };
-      draw();
-      const mime = pickRecorderMime();
-      recChunks = [];
-      try {
-        recorder = mime ? new MediaRecorder(rc.captureStream(30), { mimeType: mime }) : new MediaRecorder(rc.captureStream(30));
-        recorder.ondataavailable = e => { if (e.data?.size > 0) recChunks.push(e.data); };
-        recorder.onstop = () => {
-          const used = recorder.mimeType || mime || 'video/webm';
-          const ext = used.includes('mp4') ? 'mp4' : 'webm';
-          const url = URL.createObjectURL(new Blob(recChunks, { type: used }));
-          const a = document.createElement('a'); a.href = url; a.download = `bbw-9x16-replay.${ext}`; a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
-          setStatus(`Saved 9:16 replay (${ext.toUpperCase()})`);
-        };
-        recorder.start(250);
-      } catch (_) { stopRecording(); setStatus('Could not start 9:16 recorder on this device.'); return; }
-      const btn = document.getElementById('rec-btn');
-      btn.textContent = 'Stop 9:16'; btn.classList.add('rec-active');
-      setStatus('Recording 9:16 VIP clip (auto-stops at 20s)...');
-      recTimer = setTimeout(stopRecording, 20000);
-    }
-
-    // --- Blood, Sparks & Sword-Slash FX ---
-    function spawnBloodAndSparks(worldPos) {
-      const sparkGeo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
-      const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
-      const dropGeo = new THREE.SphereGeometry(0.055, 8, 8);
-
-      for (let i = 0; i < 20; i++) {
-        const m = new THREE.Mesh(sparkGeo, sparkMat);
-        m.position.set(worldPos.x, 0.65, worldPos.z);
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 0.05 + Math.random() * 0.1;
-        particles.push({ mesh: m, vel: new THREE.Vector3(Math.cos(angle) * speed, 0.08 + Math.random() * 0.09, Math.sin(angle) * speed), life: 1.0, isBlood: false });
-        fxGroup.add(m);
-      }
-      for (let i = 0; i < 28; i++) {
-        const m = new THREE.Mesh(dropGeo, bloodMat);
-        m.position.set(worldPos.x, 0.6, worldPos.z);
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 0.03 + Math.random() * 0.08;
-        particles.push({ mesh: m, vel: new THREE.Vector3(Math.cos(angle) * speed, 0.05 + Math.random() * 0.08, Math.sin(angle) * speed), life: 1.2, isBlood: true });
-        fxGroup.add(m);
-      }
-
-      // Leave crimson blood splatter decal on the battlefield tile
-      const stain = new THREE.Mesh(new THREE.CircleGeometry(0.32 + Math.random() * 0.14, 16), bloodStainMat);
-      stain.rotation.x = -Math.PI / 2;
-      stain.position.set(worldPos.x + (Math.random() - 0.5) * 0.15, 0.038, worldPos.z + (Math.random() - 0.5) * 0.15);
-      stainGroup.add(stain);
-    }
-
-    function flashBloodScreen() {
-      const bf = document.getElementById('blood-flash');
-      bf.classList.add('show');
-      setTimeout(() => bf.classList.remove('show'), 240);
-    }
-
-    function addLog(text) {
-      logs.unshift(text);
-      if (logs.length > 5) logs.pop();
-      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> ' + logs.join(' &nbsp;|&nbsp; ');
-    }
-
-    function setStatus(msg) { document.getElementById('status').textContent = msg; }
-    function clearHints() { hintMeshes.forEach(m => scene.remove(m)); hintMeshes.length = 0; }
-
-    function rebuildPieces(highlightRC = null) {
-      while (pieceGroup.children.length) pieceGroup.remove(pieceGroup.children[0]);
-      soldierRefs = [];
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const p = gameState.board[r][c];
-        if (!p) continue;
-        const mesh = createWarriorMesh(p.color, p.type);
-        const pos = rcToWorld(r, c);
-        mesh.position.set(pos.x, 0.03, pos.z);
-        mesh.traverse(obj => { obj.userData = { ...obj.userData, r, c, type: 'piece' }; });
-        pieceGroup.add(mesh);
-        soldierRefs.push(mesh);
-        if (highlightRC && highlightRC[0] === r && highlightRC[1] === c) {
-          activeSlash = { mesh, progress: 0 };
-        }
-      }
-      const checkedColor = isInCheck(gameState.board, turn) ? turn : null;
-      if (checkedColor) {
-        const kp = findKing(gameState.board, checkedColor);
-        if (kp) {
-          const wp = rcToWorld(kp[0], kp[1]);
-          checkRing.position.set(wp.x, 0.06, wp.z);
-          checkRing.visible = true;
-        }
-      } else checkRing.visible = false;
-    }
-
-    function showHints() {
-      clearHints();
-      if (!selected) { selectRing.visible = false; return; }
-      const sp = rcToWorld(selected[0], selected[1]);
-      selectRing.position.set(sp.x, 0.05, sp.z);
-      selectRing.visible = true;
-      for (const m of legalMoves) {
-        const isCap = !!gameState.board[m.tr][m.tc] || !!m.enPassant;
-        const geo = isCap ? new THREE.RingGeometry(0.32, 0.44, 24) : new THREE.CircleGeometry(0.14, 18);
-        const mat = new THREE.MeshBasicMaterial({ color: isCap ? 0xdc2626 : 0xd97706, side: THREE.DoubleSide });
-        const hm = new THREE.Mesh(geo, mat);
-        hm.rotation.x = -Math.PI / 2;
-        const p = rcToWorld(m.tr, m.tc);
-        hm.position.set(p.x, 0.05, p.z);
-        hm.userData = { r: m.tr, c: m.tc, type: 'tile' };
-        scene.add(hm);
-        hintMeshes.push(hm);
-      }
-    }
-
-    let camLerpTarget = null, camLookTarget = null;
-
-    function triggerKillCam(attacker, victim, r, c, isAITeaser) {
-      isKillCamActive = true;
-      const worldPos = rcToWorld(r, c);
-      spawnBloodAndSparks(worldPos);
-      flashBloodScreen();
-
-      const savedPos = camera.position.clone();
-      const savedLook = controls.target.clone();
-      camLerpTarget = new THREE.Vector3(worldPos.x + 2.0, 2.1, worldPos.z + 2.4);
-      camLookTarget = new THREE.Vector3(worldPos.x, 0.6, worldPos.z);
-
-      const ov = document.getElementById('cinema-overlay');
-      document.getElementById('cinema-title').textContent = isAITeaser ? 'AI SWORD EXECUTION' : 'VIP SWORD KILL CAM';
-      document.getElementById('cinema-sub').textContent = `${ARCHETYPE[attacker.type]} cuts down ${ARCHETYPE[victim.type]}!`;
-      document.getElementById('cinema-badge').textContent = isAITeaser
-        ? 'BATTLE OF BLACKS & WHITES • Go VIP (₹149/mo · $6.99/mo)'
-        : 'BATTLE OF BLACKS & WHITES • 9:16 HD Ready';
-      ov.classList.add('show');
-
-      setTimeout(() => {
-        ov.classList.remove('show');
-        camLerpTarget = savedPos;
-        camLookTarget = savedLook;
-        setTimeout(() => { camLerpTarget = null; camLookTarget = null; isKillCamActive = false; }, 700);
-      }, 1500);
-    }
-
-    function commitMove(move) {
-      const prevSt = cloneState(gameState);
-      const attacker = { ...gameState.board[move.fr][move.fc] };
-      const { state: next, captured } = applyMove(gameState, move);
-      gameState = next;
-
-      selected = null; legalMoves = [];
-      clearHints(); selectRing.visible = false;
-
-      const side = attacker.color === 'w' ? 'White' : 'Black';
-      const nextColor = attacker.color === 'w' ? 'b' : 'w';
-      const nextMoves = getLegalMovesForColor(gameState, nextColor);
-      const inCheck = isInCheck(gameState.board, nextColor);
-      const isMate = nextMoves.length === 0 && inCheck;
-
-      moveHistory.push(toSAN(prevSt, move, captured, gameState, isMate, inCheck));
-      turn = nextColor;
-      rebuildPieces(captured ? [move.tr, move.tc] : null);
-
-      if (captured) {
-        playTone('kill');
-        addLog(`${side} ${ARCHETYPE[attacker.type]} struck down ${ARCHETYPE[captured.type]}${move.enPassant ? ' (en passant)' : ''}`);
-        if (attacker.color === 'b' && !isVIP) triggerKillCam(attacker, captured, move.tr, move.tc, true);
-        else if (isVIP) triggerKillCam(attacker, captured, move.tr, move.tc, false);
-        else { spawnBloodAndSparks(rcToWorld(move.tr, move.tc)); flashBloodScreen(); }
-      } else {
-        playTone('move');
-        addLog(`${side} ${move.castle ? 'castled ' + move.castle : 'moved ' + ARCHETYPE[attacker.type]}`);
-      }
-
-      if (nextMoves.length === 0) {
-        gameOver = true;
-        if (isMate) {
-          resultTag = attacker.color === 'w' ? '1-0' : '0-1';
-          playTone('mate');
-          setStatus(attacker.color === 'w' ? 'CHECKMATE! You Win!' : 'CHECKMATE! AI Wins — Army Salute!');
-        } else {
-          resultTag = '1/2-1/2';
-          setStatus('STALEMATE — Draw by FIDE rules.');
-        }
-        return;
-      }
-
-      setStatus(inCheck ? (nextColor === 'w' ? 'CHECK! Defend your King.' : 'AI King in CHECK!') : (nextColor === 'w' ? 'Your turn (White)' : 'AI (Black) thinking...'));
-      if (turn === 'b' && !gameOver) {
-        setTimeout(() => {
-          if (gameOver) return;
-          const aiM = pickBestAIMove(gameState);
-          if (aiM) commitMove(aiM);
-        }, captured ? 1850 : 350);
-      }
-    }
-
-    function initBoard() {
-      stopRecording();
-      while (stainGroup.children.length) stainGroup.remove(stainGroup.children[0]);
-      const back = ['R','N','B','Q','K','B','N','R'];
-      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
-      for (let c = 0; c < 8; c++) {
-        board[0][c] = { color: 'b', type: back[c] };
-        board[1][c] = { color: 'b', type: 'P' };
-        board[6][c] = { color: 'w', type: 'P' };
-        board[7][c] = { color: 'w', type: back[c] };
-      }
-      gameState = { board, castling: { wK: true, wQ: true, bK: true, bQ: true }, enPassant: null };
-      turn = 'w'; selected = null; legalMoves = []; moveHistory = []; logs = [];
-      gameOver = false; resultTag = '*';
-      clearHints(); selectRing.visible = false; checkRing.visible = false; rebuildPieces();
-      document.getElementById('log-box').innerHTML = '<strong>Battle Log:</strong> Living armies deployed. Tap a soldier to march.';
-      setStatus(isVIP ? 'VIP Cinema Active! Your turn (White).' : 'Your turn (White) — Tap a soldier to move');
+      await animateAndCommit(bestMove, true);
     }
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let downPos = { x: 0, y: 0 };
-
-    renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
-    renderer.domElement.addEventListener('pointerup', e => {
-      if (isKillCamActive || gameOver || turn !== 'w') return;
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    renderer.domElement.addEventListener('pointerdown', async (e) => {
+      if (busy || game.turn() !== 'w' || game.isGameOver()) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects([...hintMeshes, ...pieceGroup.children, ...tileMeshes.flat()], true);
+
+      const hits = raycaster.intersectObjects(tiles, false);
       if (!hits.length) return;
-      const { r, c } = hits[0].object.userData;
-      if (r === undefined || c === undefined) return;
-      const chosen = legalMoves.find(m => m.tr === r && m.tc === c);
-      if (selected && chosen) { commitMove(chosen); return; }
-      if (gameState.board[r][c]?.color === 'w') {
-        selected = [r, c];
-        legalMoves = getLegalMovesForColor(gameState, 'w').filter(m => m.fr === r && m.fc === c);
-        showHints();
-      } else { selected = null; legalMoves = []; clearHints(); selectRing.visible = false; }
+      const sq = hits[0].object.userData.square;
+
+      if (selectedSq && legalTargets.includes(sq)) {
+        const moveObj = game.moves({ square: selectedSq, verbose: true }).find(m => m.to === sq);
+        if (moveObj) {
+          await animateAndCommit(moveObj, false);
+          await runAIMove();
+        }
+        return;
+      }
+
+      const piece = game.get(sq);
+      if (piece && piece.color === 'w') {
+        selectedSq = sq;
+        legalTargets = game.moves({ square: sq, verbose: true }).map(m => m.to);
+      } else {
+        selectedSq = null;
+        legalTargets = [];
+      }
+      updateHighlights();
     });
 
-    document.getElementById('tier-btn').onclick = e => {
-      isVIP = !isVIP; if (!isVIP) stopRecording();
-      e.target.textContent = isVIP ? 'Tier: VIP CINEMA (Active)' : 'Tier: FREE (Click for VIP)';
-      e.target.classList.toggle('vip-active', isVIP);
-      setStatus(isVIP ? 'VIP Mode ON: Sword Kill Cams & 9:16 Recorder ready' : 'Free Mode ON: AI captures trigger Kill Cam teaser');
-    };
-    document.getElementById('biome-btn').onclick = e => {
-      biomeIdx = (biomeIdx + 1) % BIOMES.length;
-      const b = BIOMES[biomeIdx];
-      scene.background.setHex(b.bg); scene.fog.color.setHex(b.fog);
-      lightTileMat.color.setHex(b.lightTile); darkTileMat.color.setHex(b.darkTile);
-      keyLight.color.setHex(b.key); rimLight.color.setHex(b.rim);
-      e.target.textContent = 'Biome: ' + b.name;
-    };
-    document.getElementById('sound-btn').onclick = e => { soundOn = !soundOn; e.target.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF'; };
-    document.getElementById('cam-btn').onclick = () => {
-      camLerpTarget = defaultCamPos.clone(); camLookTarget = new THREE.Vector3(0, 0, 0);
-      setTimeout(() => { camLerpTarget = null; camLookTarget = null; }, 750);
-    };
-    document.getElementById('rec-btn').onclick = startRecording;
-    document.getElementById('vip-info-btn').onclick = () => document.getElementById('vip-modal').classList.add('show');
-    document.getElementById('modal-close-btn').onclick = () => document.getElementById('vip-modal').classList.remove('show');
-    document.getElementById('modal-enable-btn').onclick = () => {
-      isVIP = true;
-      const t = document.getElementById('tier-btn'); t.textContent = 'Tier: VIP CINEMA (Active)'; t.classList.add('vip-active');
-      document.getElementById('vip-modal').classList.remove('show');
-      setStatus('VIP Mode ON: Sword Kill Cams & 9:16 Recorder ready');
-    };
+    document.getElementById('biome').addEventListener('change', e => applyBiome(e.target.value));
+    document.getElementById('btn-reset').addEventListener('click', () => { game.reset(); selectedSq = null; legalTargets = []; syncBoard(); });
+    document.getElementById('btn-vip').addEventListener('click', () => {
+      isVIP = !isVIP;
+      document.getElementById('btn-vip').textContent = isVIP ? 'VIP Active (9:16 + KillCam)' : 'VIP Pass (₹149 / $6.99)';
+    });
 
-    const pgnModal = document.getElementById('pgn-modal'), pgnArea = document.getElementById('pgn-area'), pgnHint = document.getElementById('pgn-hint');
-    document.getElementById('pgn-btn').onclick = () => { pgnArea.value = buildPGN(); pgnHint.textContent = 'Copy PGN or paste a BBW1: match code to load.'; pgnModal.classList.add('show'); };
-    document.getElementById('pgn-close-btn').onclick = () => pgnModal.classList.remove('show');
-    document.getElementById('pgn-copy-btn').onclick = async () => { const t = buildPGN(); pgnArea.value = t; try { await navigator.clipboard.writeText(t); pgnHint.textContent = 'PGN copied.'; } catch (_) {} };
-    document.getElementById('code-copy-btn').onclick = async () => { const c = buildMatchCode(); pgnArea.value = c; try { await navigator.clipboard.writeText(c); pgnHint.textContent = 'Match code copied.'; } catch (_) {} };
-    document.getElementById('code-load-btn').onclick = () => { try { loadMatchCode(pgnArea.value); pgnModal.classList.remove('show'); } catch (e) { pgnHint.textContent = 'Invalid code: ' + e.message; } };
-    document.getElementById('reset-btn').onclick = initBoard;
+    const modal = document.getElementById('modal');
+    const modalText = document.getElementById('modal-text');
+    document.getElementById('btn-pgn').addEventListener('click', () => { modalText.value = game.pgn(); modal.classList.add('open'); });
+    document.getElementById('btn-close').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('btn-import').addEventListener('click', () => {
+      try { game.loadPgn(modalText.value); selectedSq = null; legalTargets = []; syncBoard(); modal.classList.remove('open'); }
+      catch { alert('Invalid PGN'); }
+    });
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setSize(innerWidth, innerHeight);
     });
 
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
 
-      // Living army idle breathing
-      for (const s of soldierRefs) {
-        const bp = s.userData.bodyPivot;
-        if (bp) bp.position.y = Math.sin(t * 2.2 + s.userData.phase) * 0.018;
+      if (slashMat.opacity > 0) {
+        slashMesh.rotation.z += dt * 18;
+        slashMat.opacity = Math.max(0, slashMat.opacity - dt * 3.8);
       }
-
-      // Sword-slash capture animation
-      if (activeSlash) {
-        activeSlash.progress += 0.07;
-        const sp = activeSlash.mesh.userData.swordPivot;
-        if (sp) {
-          const p = activeSlash.progress;
-          if (p < 0.35) sp.rotation.x = -p * 3.8;        // wind up back
-          else if (p < 0.7) sp.rotation.x = -1.33 + (p - 0.35) * 8.2; // slash down hard!
-          else sp.rotation.x = Math.max(0, 1.54 - (p - 0.7) * 5.0);   // recover
+      if (splatTimer > 0) {
+        splatTimer -= dt;
+        const attr = splatGeo.getAttribute('position');
+        for (let i = 0; i < splatCount; i++) {
+          splatVel[i].y -= 9.8 * dt;
+          attr.setXYZ(i, attr.getX(i) + splatVel[i].x * dt, Math.max(0.05, attr.getY(i) + splatVel[i].y * dt), attr.getZ(i) + splatVel[i].z * dt);
         }
-        if (activeSlash.progress >= 1.1) {
-          if (sp) sp.rotation.x = 0;
-          activeSlash = null;
-        }
+        attr.needsUpdate = true;
+        splatMat.opacity = Math.max(0, splatTimer * 1.8);
       }
 
-      if (camLerpTarget && camLookTarget) {
-        camera.position.lerp(camLerpTarget, 0.08);
-        controls.target.lerp(camLookTarget, 0.08);
-      }
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.mesh.position.add(pt.vel);
-        pt.vel.y -= pt.isBlood ? 0.006 : 0.004;
-        pt.life -= 0.025;
-        pt.mesh.scale.setScalar(Math.max(pt.life, 0.01));
-        if (pt.life <= 0) { fxGroup.remove(pt.mesh); particles.splice(i, 1); }
-      }
-      controls.update();
+      // Billboard sprites toward camera so warriors stay crisp on mobile
+      piecesGroup.children.forEach(mesh => {
+        mesh.lookAt(camera.position.x, mesh.position.y, camera.position.z);
+      });
+
       renderer.render(scene, camera);
     }
 
-    initBoard();
+    syncBoard();
     animate();
   </script>
 </body>
