@@ -6,70 +6,103 @@
   <title>BATTLE OF BLACKS &amp; WHITES</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #07090e; color: #f5f1e8; font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #06080d; color: #f5f1e8;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
     #canvas-wrap { position: fixed; inset: 0; }
     #vignette {
       position: fixed; inset: 0; pointer-events: none; z-index: 4;
-      background: radial-gradient(circle at 50% 52%, transparent 48%, rgba(3, 5, 9, 0.78) 100%);
+      background: radial-gradient(circle at 50% 54%, transparent 42%, rgba(2, 4, 8, 0.86) 100%);
     }
-    #hud {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      pointer-events: none; font-family: system-ui, -apple-system, sans-serif;
+
+    /* Top War-Room Bar */
+    #hud-top {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 12;
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      pointer-events: none;
     }
-    .panel {
+    .bar {
       pointer-events: auto;
-      background: linear-gradient(180deg, rgba(20, 24, 34, 0.92), rgba(10, 12, 18, 0.94));
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(10px);
-      border-radius: 12px; padding: 8px 12px; display: flex; gap: 8px; align-items: center; font-size: 12.5px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 8px 13px; border-radius: 14px;
+      background: linear-gradient(180deg, rgba(22, 26, 38, 0.92), rgba(9, 12, 19, 0.95));
+      border: 1px solid rgba(218, 178, 76, 0.42);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
     }
-    .brand {
-      font-family: Georgia, serif; font-weight: 700; letter-spacing: 0.12em;
-      color: #f3d27a; text-transform: uppercase; font-size: 12px; padding-right: 6px;
-      border-right: 1px solid rgba(212, 175, 55, 0.25);
+    .crest {
+      display: flex; align-items: center; gap: 7px; padding-right: 10px;
+      border-right: 1px solid rgba(218, 178, 76, 0.25);
+      font-family: Georgia, 'Times New Roman', serif; font-weight: 700;
+      letter-spacing: 0.14em; font-size: 12px; color: #f6d77f;
     }
-    #status { color: #f8fafc; font-weight: 600; }
+    .turn-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #f8fafc; box-shadow: 0 0 10px #f8fafc;
+    }
+    .turn-dot.black { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+    #status { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
+
     button, select {
-      background: rgba(30, 36, 51, 0.9); color: #f8fafc;
-      border: 1px solid rgba(212, 175, 55, 0.28);
-      border-radius: 8px; padding: 6px 11px; font-size: 12.5px; cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      background: linear-gradient(180deg, #242b3d, #171c29);
+      color: #f8fafc; border: 1px solid rgba(218, 178, 76, 0.32);
+      border-radius: 9px; padding: 6px 11px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
     }
-    button:hover, select:hover { border-color: rgba(243, 210, 122, 0.75); background: rgba(42, 50, 70, 0.95); }
-    button:active { transform: scale(0.97); }
+    button:hover, select:hover {
+      border-color: #f6d77f; transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(218, 178, 76, 0.18);
+    }
+    button:active { transform: translateY(0) scale(0.97); }
     button.vip {
-      background: linear-gradient(135deg, #d97706, #facc15 55%, #b45309);
-      color: #0b0d12; font-weight: 800; border: 1px solid rgba(254, 240, 138, 0.7);
-      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+      background: linear-gradient(135deg, #b45309, #fbbf24 52%, #92400e);
+      color: #090b10; font-weight: 800; border: 1px solid #fef08a;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.35);
     }
+
+    /* Bottom Tactical Strip */
+    #hud-bottom {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 12;
+      display: flex; align-items: center; gap: 12px;
+      padding: 7px 16px; border-radius: 999px;
+      background: rgba(10, 13, 20, 0.88); border: 1px solid rgba(218, 178, 76, 0.3);
+      backdrop-filter: blur(10px); font-size: 12px; color: #cbd5e1; white-space: nowrap;
+    }
+    .pill-tag { color: #f6d77f; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* Kill Cam Overlay */
     #killcam {
-      position: fixed; inset: 0; z-index: 20; display: none; pointer-events: none;
-      align-items: center; justify-content: center; flex-direction: column;
-      background: radial-gradient(circle, rgba(153,27,27,0.16) 15%, rgba(0,0,0,0.82) 100%);
+      position: fixed; inset: 0; z-index: 25; display: none; pointer-events: none;
+      align-items: center; justify-content: center; flex-direction: column; gap: 8px;
+      background: radial-gradient(circle, rgba(185,28,28,0.12) 20%, rgba(0,0,0,0.84) 100%);
     }
     #killcam.active { display: flex; }
     #killcam-badge {
-      background: linear-gradient(135deg, #7f1d1d, #450a0a); border: 1px solid #f87171;
-      padding: 10px 22px; border-radius: 999px; font-weight: 900; letter-spacing: 0.14em;
-      text-transform: uppercase; box-shadow: 0 0 30px rgba(220, 38, 38, 0.55);
+      padding: 10px 24px; border-radius: 999px;
+      background: linear-gradient(135deg, #991b1b, #450a0a);
+      border: 1px solid #fca5a5; color: #fff;
+      font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+      box-shadow: 0 0 36px rgba(239, 68, 68, 0.65);
     }
+
+    /* PGN Modal */
     #modal {
-      position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+      position: fixed; inset: 0; z-index: 35; display: none; align-items: center; justify-content: center;
       background: rgba(0,0,0,0.78); backdrop-filter: blur(6px); padding: 16px;
     }
     #modal.open { display: flex; }
     .modal-card {
-      width: 100%; max-width: 430px;
-      background: linear-gradient(180deg, #171c28, #0e121a);
-      border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 14px;
-      padding: 18px; display: flex; flex-direction: column; gap: 12px;
-      font-family: system-ui, -apple-system, sans-serif;
+      width: 100%; max-width: 430px; border-radius: 16px; padding: 18px;
+      background: linear-gradient(180deg, #181e2c, #0d1119);
+      border: 1px solid rgba(218, 178, 76, 0.45);
+      display: flex; flex-direction: column; gap: 12px;
     }
     textarea {
-      width: 100%; height: 115px; background: #090c12; color: #f1f5f9;
-      border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 8px; padding: 10px; font-size: 12px;
+      width: 100%; height: 120px; border-radius: 10px; padding: 10px;
+      background: #070a10; color: #f8fafc; border: 1px solid rgba(218, 178, 76, 0.28);
+      font-family: ui-monospace, monospace; font-size: 12px;
     }
   </style>
   <script type="importmap">
@@ -85,20 +118,29 @@
   <div id="canvas-wrap"></div>
   <div id="vignette"></div>
 
-  <div id="hud">
-    <div class="panel">
-      <span class="brand">BBW</span>
-      <strong id="status">White to move</strong>
+  <div id="hud-top">
+    <div class="bar">
+      <div class="crest">
+        <span id="turn-dot" class="turn-dot"></span>
+        <span>BBW</span>
+      </div>
+      <span id="status">White to move</span>
       <select id="biome">
         <option value="colosseum">Colosseum Dust</option>
         <option value="frost">Frost Siege</option>
       </select>
       <button id="btn-reset">Reset</button>
     </div>
-    <div class="panel">
+    <div class="bar">
+      <button id="btn-cam">Angle: Arena</button>
       <button id="btn-pgn">PGN</button>
       <button id="btn-vip" class="vip">VIP Pass (₹149 / $6.99)</button>
     </div>
+  </div>
+
+  <div id="hud-bottom">
+    <span class="pill-tag">Frontline</span>
+    <span id="captures">Captures: None yet</span>
   </div>
 
   <div id="killcam">
@@ -107,7 +149,7 @@
 
   <div id="modal">
     <div class="modal-card">
-      <h3 id="modal-title">Match PGN</h3>
+      <h3>Match PGN</h3>
       <textarea id="modal-text"></textarea>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button id="btn-import">Load PGN</button>
@@ -126,7 +168,6 @@
       bP: 'assets/b_P.png', bN: 'assets/b_N.png', bB: 'assets/b_B.png',
       bR: 'assets/b_R.png', bQ: 'assets/b_Q.png', bK: 'assets/b_K.png'
     };
-
     const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
     const SQ = 1.05;
     const game = new Chess();
@@ -135,14 +176,21 @@
     let selectedSq = null;
     let legalTargets = [];
     let busy = false;
+    let camMode = 0;
+
+    const CAM_PRESETS = [
+      new THREE.Vector3(0, 7.6, 10.2),   // Classic White-bottom arena view
+      new THREE.Vector3(4.8, 6.4, 9.2),   // 3/4 flanking battle view
+      new THREE.Vector3(0, 11.4, 4.4)   // Tactical high command
+    ];
+    let defaultCamPos = CAM_PRESETS[0].clone();
 
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1018);
-    scene.fog = new THREE.FogExp2(0x0c1018, 0.035);
+    scene.background = new THREE.Color(0x090c14);
+    scene.fog = new THREE.FogExp2(0x090c14, 0.032);
 
-    const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 120);
-    const defaultCamPos = new THREE.Vector3(9.4, 7.6, 0);
+    const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 140);
     camera.position.copy(defaultCamPos);
     camera.lookAt(0, 0.65, 0);
 
@@ -152,47 +200,62 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.appendChild(renderer.domElement);
 
-    const ambLight = new THREE.AmbientLight(0xdbeafe, 0.85);
-    const keyLight = new THREE.DirectionalLight(0xfff1d0, 1.8);
-    keyLight.position.set(7, 13, 6);
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.7);
-    rimLight.position.set(-9, 6, -6);
-    scene.add(ambLight, keyLight, rimLight);
+    // Dramatic arena lighting
+    const hemi = new THREE.HemisphereLight(0xfef3c7, 0x1e293b, 1.15);
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.75);
+    keyLight.position.set(6, 14, 9);
+    const rimBlack = new THREE.PointLight(0xef4444, 5.5, 18);
+    rimBlack.position.set(0, 2.4, -5.8);
+    const rimWhite = new THREE.PointLight(0xfde68a, 4.5, 18);
+    rimWhite.position.set(0, 2.4, 5.8);
+    scene.add(hemi, keyLight, rimBlack, rimWhite);
 
-    // Gilded board frame + 8x8 tiles
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.55, roughness: 0.35 });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(SQ * 8.55, 0.34, SQ * 8.55), frameMat);
-    frame.position.y = -0.22;
-    scene.add(frame);
+    // Colosseum floor & carved border
+    const arenaFloor = new THREE.Mesh(
+      new THREE.CylinderGeometry(13.5, 14.2, 0.5, 48),
+      new THREE.MeshStandardMaterial({ color: 0x141822, roughness: 0.85, metalness: 0.2 })
+    );
+    arenaFloor.position.y = -0.56;
+    scene.add(arenaFloor);
 
-    const boardGroup = new THREE.Group();
+    const boardFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(SQ * 8.6, 0.34, SQ * 8.6),
+      new THREE.MeshStandardMaterial({ color: 0x292218, roughness: 0.42, metalness: 0.65 })
+    );
+    boardFrame.position.y = -0.22;
+    scene.add(boardFrame);
+
     const tiles = [];
-    const tileGeo = new THREE.BoxGeometry(SQ, 0.24, SQ);
+    const tileGeo = new THREE.BoxGeometry(SQ, 0.22, SQ);
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const isLight = (r + c) % 2 === 0;
-        const mat = new THREE.MeshStandardMaterial({ color: isLight ? 0xd6cfc2 : 0x262c38, roughness: 0.72 });
+        const mat = new THREE.MeshStandardMaterial({
+          color: isLight ? 0xd9d1c3 : 0x242a37,
+          roughness: 0.72,
+          metalness: 0.12
+        });
         const tile = new THREE.Mesh(tileGeo, mat);
-        tile.position.set((c - 3.5) * SQ, -0.12, (r - 3.5) * SQ);
+        tile.position.set((c - 3.5) * SQ, -0.11, (r - 3.5) * SQ);
         tile.userData = { square: `${'abcdefgh'[c]}${8 - r}`, isLight };
-        boardGroup.add(tile);
+        scene.add(tile);
         tiles.push(tile);
       }
     }
-    scene.add(boardGroup);
 
     function applyBiome(name) {
       if (name === 'frost') {
-        scene.background = new THREE.Color(0x091522);
-        scene.fog.color.setHex(0x091522);
-        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xc8e1f0 : 0x193247));
+        scene.background = new THREE.Color(0x071320);
+        scene.fog.color.setHex(0x071320);
+        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xc8e3f2 : 0x183248));
       } else {
-        scene.background = new THREE.Color(0x0c1018);
-        scene.fog.color.setHex(0x0c1018);
-        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xd6cfc2 : 0x262c38));
+        scene.background = new THREE.Color(0x090c14);
+        scene.fog.color.setHex(0x090c14);
+        tiles.forEach(t => t.material.color.setHex(t.userData.isLight ? 0xd9d1c3 : 0x242a37));
       }
     }
 
+    // Texture loader + soft ground contact shadow texture
     const loader = new THREE.TextureLoader();
     const materials = {};
     for (const [key, path] of Object.entries(ASSET_PATHS)) {
@@ -206,22 +269,36 @@
       });
     }
 
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = shadowCanvas.height = 128;
+    const sctx = shadowCanvas.getContext('2d');
+    const grad = sctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+    grad.addColorStop(0, 'rgba(0,0,0,0.68)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 128, 128);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(shadowCanvas),
+      transparent: true,
+      depthWrite: false
+    });
+
     const piecesGroup = new THREE.Group();
     scene.add(piecesGroup);
 
-    const slashGeo = new THREE.RingGeometry(0.35, 0.72, 20, 1, -1.1, 2.2);
+    // Slash & crimson blood FX
+    const slashGeo = new THREE.RingGeometry(0.35, 0.78, 24, 1, -1.1, 2.2);
     const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
     const slashMesh = new THREE.Mesh(slashGeo, slashMat);
-    slashMesh.rotation.x = -Math.PI / 2.4;
+    slashMesh.rotation.x = -Math.PI / 2.5;
     scene.add(slashMesh);
 
-    const splatCount = 26;
+    const splatCount = 32;
     const splatGeo = new THREE.BufferGeometry();
-    const splatPositions = new Float32Array(splatCount * 3);
-    const splatVel = [];
-    for (let i = 0; i < splatCount; i++) splatVel.push(new THREE.Vector3());
-    splatGeo.setAttribute('position', new THREE.BufferAttribute(splatPositions, 3));
-    const splatMat = new THREE.PointsMaterial({ color: 0xb91c1c, size: 0.16, transparent: true, opacity: 0 });
+    const splatPos = new Float32Array(splatCount * 3);
+    const splatVel = Array.from({ length: splatCount }, () => new THREE.Vector3());
+    splatGeo.setAttribute('position', new THREE.BufferAttribute(splatPos, 3));
+    const splatMat = new THREE.PointsMaterial({ color: 0xdc2626, size: 0.18, transparent: true, opacity: 0 });
     const splatPoints = new THREE.Points(splatGeo, splatMat);
     scene.add(splatPoints);
     let splatTimer = 0;
@@ -229,78 +306,106 @@
     function sqToWorld(sq) {
       const c = 'abcdefgh'.indexOf(sq[0]);
       const r = 8 - parseInt(sq[1], 10);
-      return new THREE.Vector3((c - 3.5) * SQ, 0, (r - 3.5) * SQ);
+      return new THREE.Vector3((c - 3.5) * SQ, 0.01, (r - 3.5) * SQ);
     }
 
-    function buildPieceMesh(piece, sq) {
+    function buildPieceGroup(piece, sq, idx) {
+      const group = new THREE.Group();
       const key = `${piece.color}${piece.type.toUpperCase()}`;
-      const h = piece.type === 'k' || piece.type === 'q' ? 1.55 : piece.type === 'p' ? 1.25 : 1.42;
-      const geo = new THREE.PlaneGeometry(SQ * 0.96, h);
+      const h = piece.type === 'k' || piece.type === 'q' ? 1.62 : piece.type === 'p' ? 1.32 : 1.48;
+
+      // Ground contact shadow (no pedestal ring)
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(SQ * 0.92, SQ * 0.92), shadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.01;
+      group.add(shadow);
+
+      // Front warrior card
+      const geo = new THREE.PlaneGeometry(SQ * 1.02, h);
       geo.translate(0, h / 2, 0);
-      const mesh = new THREE.Mesh(geo, materials[key]);
-      mesh.position.copy(sqToWorld(sq));
-      mesh.userData = { square: sq, color: piece.color };
-      // Face-off: White faces -X (toward Black), Black faces +X (toward White)
-      mesh.rotation.y = piece.color === 'w' ? -Math.PI / 2 : Math.PI / 2;
-      return mesh;
+      const sprite = new THREE.Mesh(geo, materials[key]);
+      // Subtle faction tint rim: White slightly crisp ivory, Black slightly deeper obsidian
+      group.add(sprite);
+
+      // Subtle army chevron indicator on the ground edge (front = enemy direction)
+      const dirRing = new THREE.Mesh(
+        new THREE.ConeGeometry(0.11, 0.24, 3),
+        new THREE.MeshBasicMaterial({ color: piece.color === 'w' ? 0xfde68a : 0xf87171 })
+      );
+      dirRing.rotation.x = Math.PI / 2;
+      dirRing.position.set(0, 0.04, piece.color === 'w' ? -0.44 : 0.44);
+      if (piece.color === 'b') dirRing.rotation.z = Math.PI;
+      group.add(dirRing);
+
+      group.position.copy(sqToWorld(sq));
+      group.userData = { square: sq, color: piece.color, phase: idx * 0.65, sprite };
+      return group;
     }
 
     function syncBoard() {
       while (piecesGroup.children.length) piecesGroup.remove(piecesGroup.children[0]);
       const board = game.board();
+      let idx = 0;
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const p = board[r][c];
           if (!p) continue;
           const sq = `${'abcdefgh'[c]}${8 - r}`;
-          piecesGroup.add(buildPieceMesh(p, sq));
+          piecesGroup.add(buildPieceGroup(p, sq, idx++));
         }
       }
       updateHighlights();
-      updateStatus();
+      updateHUD();
     }
 
     function updateHighlights() {
       const frost = document.getElementById('biome').value === 'frost';
       tiles.forEach(t => {
         const sq = t.userData.square;
-        const base = t.userData.isLight ? (frost ? 0xc8e1f0 : 0xd6cfc2) : (frost ? 0x193247 : 0x262c38);
+        const base = t.userData.isLight ? (frost ? 0xc8e3f2 : 0xd9d1c3) : (frost ? 0x183248 : 0x242a37);
         t.material.color.setHex(base);
         if (sq === selectedSq) t.material.color.setHex(0xf59e0b);
         else if (legalTargets.includes(sq)) t.material.color.setHex(0x22c55e);
       });
     }
 
-    function updateStatus() {
-      const el = document.getElementById('status');
-      if (game.isCheckmate()) el.textContent = `Checkmate — ${game.turn() === 'w' ? 'Black' : 'White'} wins`;
-      else if (game.isDraw()) el.textContent = 'Draw';
-      else el.textContent = `${game.turn() === 'w' ? 'White' : 'Black'} to move${game.inCheck() ? ' (CHECK)' : ''}`;
+    function updateHUD() {
+      const dot = document.getElementById('turn-dot');
+      const status = document.getElementById('status');
+      dot.classList.toggle('black', game.turn() === 'b');
+
+      if (game.isCheckmate()) status.textContent = `Checkmate • ${game.turn() === 'w' ? 'Black' : 'White'} Wins`;
+      else if (game.isDraw()) status.textContent = 'Draw';
+      else status.textContent = `${game.turn() === 'w' ? 'White' : 'Black'} to move${game.inCheck() ? ' • CHECK' : ''}`;
+
+      const hist = game.history({ verbose: true });
+      const caps = hist.filter(m => m.captured).map(m => `${m.color === 'w' ? 'W' : 'B'}×${m.captured.toUpperCase()}`);
+      document.getElementById('captures').textContent = caps.length ? `Captures: ${caps.slice(-6).join(' ')}` : 'Captures: None yet';
     }
 
     function triggerFX(targetPos, isAIKill) {
-      slashMesh.position.set(targetPos.x, 0.75, targetPos.z);
+      slashMesh.position.set(targetPos.x, 0.78, targetPos.z);
       slashMat.opacity = 0.95;
 
       const attr = splatGeo.getAttribute('position');
       for (let i = 0; i < splatCount; i++) {
-        attr.setXYZ(i, targetPos.x, 0.65, targetPos.z);
-        splatVel[i].set((Math.random() - 0.5) * 4.5, Math.random() * 3.8 + 0.8, (Math.random() - 0.5) * 4.5);
+        attr.setXYZ(i, targetPos.x, 0.72, targetPos.z);
+        splatVel[i].set((Math.random() - 0.5) * 4.8, Math.random() * 4.2 + 0.8, (Math.random() - 0.5) * 4.8);
       }
       attr.needsUpdate = true;
       splatMat.opacity = 1;
-      splatTimer = 0.55;
+      splatTimer = 0.6;
 
       const killcam = document.getElementById('killcam');
       if (isAIKill || isVIP) {
         killcam.classList.add('active');
-        camera.position.set(targetPos.x + 2.1, 2.3, targetPos.z + 2.1);
-        camera.lookAt(targetPos.x, 0.7, targetPos.z);
+        camera.position.set(targetPos.x + 1.9, 2.35, targetPos.z + 2.8);
+        camera.lookAt(targetPos.x, 0.75, targetPos.z);
         setTimeout(() => {
           killcam.classList.remove('active');
           camera.position.copy(defaultCamPos);
           camera.lookAt(0, 0.65, 0);
-        }, 680);
+        }, 720);
       }
     }
 
@@ -308,19 +413,17 @@
       busy = true;
       const fromPos = sqToWorld(moveObj.from);
       const toPos = sqToWorld(moveObj.to);
-      const attacker = piecesGroup.children.find(m => m.userData.square === moveObj.from);
+      const attacker = piecesGroup.children.find(g => g.userData.square === moveObj.from);
       const isCapture = Boolean(moveObj.captured);
 
       if (attacker) {
-        const steps = 8;
-        for (let i = 1; i <= steps; i++) {
-          attacker.position.lerpVectors(fromPos, toPos, i / steps);
-          await new Promise(r => setTimeout(r, 24));
+        for (let i = 1; i <= 8; i++) {
+          attacker.position.lerpVectors(fromPos, toPos, i / 8);
+          await new Promise(r => setTimeout(r, 22));
         }
         if (isCapture) {
-          attacker.position.lerp(toPos, 0.85);
           triggerFX(toPos, isAI);
-          await new Promise(r => setTimeout(r, 180));
+          await new Promise(r => setTimeout(r, 200));
         }
       }
 
@@ -356,25 +459,23 @@
           if (beta <= alpha) break;
         }
         return best;
-      } else {
-        let best = Infinity;
-        for (const m of moves) {
-          game.move(m);
-          best = Math.min(best, minimax(depth - 1, alpha, beta, true));
-          game.undo();
-          beta = Math.min(beta, best);
-          if (beta <= alpha) break;
-        }
-        return best;
       }
+      let best = Infinity;
+      for (const m of moves) {
+        game.move(m);
+        best = Math.min(best, minimax(depth - 1, alpha, beta, true));
+        game.undo();
+        beta = Math.min(beta, best);
+        if (beta <= alpha) break;
+      }
+      return best;
     }
 
     async function runAIMove() {
       if (game.isGameOver() || game.turn() !== 'b') return;
       const moves = game.moves({ verbose: true });
       if (!moves.length) return;
-      let bestMove = moves[0];
-      let bestScore = -Infinity;
+      let bestMove = moves[0], bestScore = -Infinity;
       for (const m of moves) {
         game.move(m);
         const s = minimax(2, -Infinity, Infinity, false);
@@ -418,10 +519,19 @@
     });
 
     document.getElementById('biome').addEventListener('change', e => applyBiome(e.target.value));
-    document.getElementById('btn-reset').addEventListener('click', () => { game.reset(); selectedSq = null; legalTargets = []; syncBoard(); });
+    document.getElementById('btn-cam').addEventListener('click', (e) => {
+      camMode = (camMode + 1) % CAM_PRESETS.length;
+      defaultCamPos = CAM_PRESETS[camMode].clone();
+      camera.position.copy(defaultCamPos);
+      camera.lookAt(0, 0.65, 0);
+      e.target.textContent = `Angle: ${['Arena', '3/4 Siege', 'Command'][camMode]}`;
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      game.reset(); selectedSq = null; legalTargets = []; syncBoard();
+    });
     document.getElementById('btn-vip').addEventListener('click', () => {
       isVIP = !isVIP;
-      document.getElementById('btn-vip').textContent = isVIP ? 'VIP Active (9:16 + KillCam)' : 'VIP Pass (₹149 / $6.99)';
+      document.getElementById('btn-vip').textContent = isVIP ? 'VIP Active (KillCam On)' : 'VIP Pass (₹149 / $6.99)';
     });
 
     const modal = document.getElementById('modal');
@@ -443,10 +553,11 @@
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
 
       if (slashMat.opacity > 0) {
         slashMesh.rotation.z += dt * 18;
-        slashMat.opacity = Math.max(0, slashMat.opacity - dt * 3.8);
+        slashMat.opacity = Math.max(0, slashMat.opacity - dt * 3.6);
       }
       if (splatTimer > 0) {
         splatTimer -= dt;
@@ -456,13 +567,19 @@
           attr.setXYZ(i, attr.getX(i) + splatVel[i].x * dt, Math.max(0.05, attr.getY(i) + splatVel[i].y * dt), attr.getZ(i) + splatVel[i].z * dt);
         }
         attr.needsUpdate = true;
-        splatMat.opacity = Math.max(0, splatTimer * 1.8);
+        splatMat.opacity = Math.max(0, splatTimer * 1.7);
       }
 
-      // Keep armies facing across the board (no camera lookAt lock)
-      piecesGroup.children.forEach(mesh => {
-        const targetYaw = mesh.userData.color === 'w' ? -Math.PI / 2 : Math.PI / 2;
-        mesh.rotation.y = targetYaw;
+      // Warriors face camera cleanly so they never squash edge-on, with subtle idle breathing
+      piecesGroup.children.forEach(group => {
+        const sprite = group.userData.sprite;
+        if (sprite) {
+          const dx = camera.position.x - group.position.x;
+          const dz = camera.position.z - group.position.z;
+          sprite.rotation.y = Math.atan2(dx, dz);
+          const breathe = 1 + Math.sin(t * 2.4 + group.userData.phase) * 0.022;
+          sprite.scale.set(breathe, breathe, 1);
+        }
       });
 
       renderer.render(scene, camera);
